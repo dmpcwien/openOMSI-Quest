@@ -37,6 +37,8 @@ if [ -n "${OPENOMSI_PR:-}" ]; then package=org.openomsi.game.pr; label="openOMSI
 quest_probe=${OPENOMSI_QUEST_PROBE:-0}
 quest_graphics=${OPENOMSI_QUEST_GRAPHICS:-0}
 quest_interop=${OPENOMSI_QUEST_INTEROP:-0}
+quest_present=${OPENOMSI_QUEST_PRESENT:-0}
+if [ "$quest_present" = 1 ]; then quest_interop=1; fi
 if [ "$quest_interop" = 1 ]; then quest_graphics=1; fi
 quest_feature=quest-probe
 quest_apk_prefix=openOMSI-Quest-Probe
@@ -48,6 +50,10 @@ fi
 if [ "$quest_interop" = 1 ]; then
     quest_feature=quest-interop
     quest_apk_prefix=openOMSI-Quest-Interop
+fi
+if [ "$quest_present" = 1 ]; then
+    quest_feature=quest-present
+    quest_apk_prefix=openOMSI-Quest-Present
 fi
 if [ "$quest_probe" = 1 ]; then
     [ -z "$play" ] || { echo "Quest probe is not a Play build." >&2; exit 1; }
@@ -67,6 +73,10 @@ if [ "$quest_probe" = 1 ]; then
         package=org.openomsi.questinterop
         label="openOMSI Quest Interop"
     fi
+    if [ "$quest_present" = 1 ]; then
+        package=org.openomsi.questpresent
+        label="openOMSI Quest VR Test"
+    fi
 fi
 target=aarch64-linux-android
 build=android/build
@@ -77,8 +87,8 @@ mkdir -p "$build/classes" "$build/apk/lib/arm64-v8a" dist/android
 sed -e "s/@VERSION_CODE@/$code/" -e "s/@VERSION_NAME@/$version/" -e "s/android:label=\"openOMSI\"/android:label=\"$label\"/"     android/AndroidManifest.xml > "$build/AndroidManifest.xml"
 if [ "$quest_probe" = 1 ]; then
     # The static loader has no AAR manifest merger. Add standard Android loader visibility.
-    # This is intentionally a panel diagnostic, not an immersive activity.
-    python3 - "$build/AndroidManifest.xml" "$package" <<'QUEST_MANIFEST'
+    # The projection diagnostic additionally declares an immersive activity.
+    python3 - "$build/AndroidManifest.xml" "$package" "$quest_present" <<'QUEST_MANIFEST'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 s = p.read_text()
@@ -86,17 +96,25 @@ needle = "    <application"
 assert s.count(needle) == 1
 # A distinct application ID, but the compiled Java activity and receiver keep
 # their original fully qualified names (no implicit package-relative classes).
-assert sys.argv[2] in ("org.openomsi.questprobe", "org.openomsi.questgraphics", "org.openomsi.questinterop")
+assert sys.argv[2] in ("org.openomsi.questprobe", "org.openomsi.questgraphics", "org.openomsi.questinterop", "org.openomsi.questpresent")
 s = s.replace('package="org.openomsi.game"', f'package="{sys.argv[2]}"', 1)
 s = s.replace('android:name=".OmsiActivity"', 'android:name="org.openomsi.game.OmsiActivity"')
 s = s.replace('android:name=".OmsiActivity$Updated"', 'android:name="org.openomsi.game.OmsiActivity$Updated"')
-p.write_text(s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
+s = s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
     <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
     <queries>
         <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
         <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
     </queries>
-    <application""", 1))
+    <application""", 1)
+if sys.argv[3] == "1":
+    s = s.replace('android:minSdkVersion="26"', 'android:minSdkVersion="29"')
+    s = s.replace('    <application', '    <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" />\n    <application', 1)
+    s = s.replace('        <activity', '        <meta-data android:name="com.oculus.supportedDevices" android:value="quest3|quest3s" />\n        <activity', 1)
+    s = s.replace('android:screenOrientation="sensorLandscape"', 'android:screenOrientation="landscape"')
+    s = s.replace('android:theme="@style/OmsiTheme"', 'android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"')
+    s = s.replace('<category android:name="android.intent.category.LAUNCHER" />', '<category android:name="android.intent.category.LAUNCHER" />\n                <category android:name="com.oculus.intent.category.VR" />', 1)
+p.write_text(s)
 QUEST_MANIFEST
 fi
 # Stage the launcher resources and link the Quest manifest first. AAPT1 cannot

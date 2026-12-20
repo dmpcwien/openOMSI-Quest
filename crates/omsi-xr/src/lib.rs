@@ -11,5 +11,7 @@ pub mod quest_probe;
 mod quest_graphics;
 #[cfg(all(target_os = "android", feature = "quest-interop"))]
 mod quest_interop;
+#[cfg(all(target_os = "android", feature = "quest-present"))]
+pub mod quest_present;
 #[cfg(windows)]
 pub mod openxr;

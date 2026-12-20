@@ -75,6 +75,11 @@ fn android_main(app: AndroidApp) {
         }
     }
     init_log();
+    #[cfg(feature = "quest-present")]
+    {
+        quest_present_main(&app);
+        return;
+    }
     // A diagnostic build is a separate application and must not self-update to
     // an ordinary upstream Android APK.
     #[cfg(feature = "quest-probe")]
@@ -166,6 +171,59 @@ fn android_main(app: AndroidApp) {
     lan_mods::clean_up();
     // (the activity ends with the program)
     std::process::exit(0);
+}
+
+#[cfg(feature = "quest-present")]
+fn quest_present_main(app: &AndroidApp) {
+    use std::{cell::Cell, time::{Duration, Instant}};
+    use winit::platform::android::activity::{MainEvent, PollEvent};
+    let alive = Cell::new(true);
+    let resumed = Cell::new(false);
+    let poll = |timeout: Duration| {
+        app.poll_events(Some(timeout), |event| {
+            match event {
+                PollEvent::Main(MainEvent::Resume { .. }) => resumed.set(true),
+                PollEvent::Main(MainEvent::Pause) => resumed.set(false),
+                PollEvent::Main(MainEvent::Destroy) => alive.set(false),
+                _ => {}
+            }
+        });
+        alive.get()
+    };
+    let report_path = app.external_data_path().or_else(|| app.internal_data_path())
+        .map(|dir| dir.join("quest-present-report.json"));
+    let write = |report: &omsi_xr::quest_present::PresentReport| {
+        if let Some(path) = &report_path {
+            if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
+            if let Ok(json) = serde_json::to_string_pretty(report) {
+                let tmp = path.with_extension("tmp");
+                if let Err(e) = std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, path)) {
+                    log::warn!("Quest report {}: {e}", path.display());
+                }
+            }
+        }
+        log::info!("Quest present: {} / {} / {} frames", report.status, report.stage, report.submitted_stereo_frames);
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while alive.get() && !resumed.get() && Instant::now() < deadline {
+        poll(Duration::from_millis(50));
+    }
+    if alive.get() && resumed.get() {
+        unsafe {
+            omsi_xr::quest_present::run(app.vm_as_ptr(), app.activity_as_ptr(),
+                prop("ro.build.version.sdk").parse().unwrap_or(0), poll, write);
+        }
+    } else {
+        write(&omsi_xr::quest_present::PresentReport {
+            stage: "android_resume", status: "closed_without_stereo_frame",
+            error: Some("Android Activity did not resume".into()), ..Default::default()
+        });
+    }
+    if alive.get() {
+        let _ = with_activity(|env, activity| env.call_method(activity, "finish", "()V", &[]).map(|_| ()));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while alive.get() && Instant::now() < deadline { poll(Duration::from_millis(30)); }
+    }
 }
 
 /// The file a start leaves in the app's folder until the launcher has drawn its first

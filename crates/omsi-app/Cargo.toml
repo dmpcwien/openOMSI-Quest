@@ -25,6 +25,7 @@ winresource.workspace = true
 quest-probe = ["omsi-xr/quest-probe"]
 quest-graphics = ["quest-probe", "omsi-xr/quest-graphics"]
 quest-interop = ["quest-graphics", "omsi-xr/quest-interop"]
+quest-present = ["quest-interop", "omsi-xr/quest-present"]
 
 [dependencies]
 omsi-cfg = { path = "../omsi-cfg" }
