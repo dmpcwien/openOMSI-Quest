@@ -51,6 +51,45 @@ build=android/build
 rm -rf "$build"
 mkdir -p "$build/classes" "$build/apk/lib/arm64-v8a" dist/android
 
+# --- generate the manifest before compiling Rust
+sed -e "s/@VERSION_CODE@/$code/" -e "s/@VERSION_NAME@/$version/" -e "s/android:label=\"openOMSI\"/android:label=\"$label\"/"     android/AndroidManifest.xml > "$build/AndroidManifest.xml"
+if [ "$quest_probe" = 1 ]; then
+    # The static loader has no AAR manifest merger. Add standard Android loader visibility.
+    # This is intentionally a panel diagnostic, not an immersive activity.
+    python3 - "$build/AndroidManifest.xml" <<'QUEST_MANIFEST'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+needle = "    <application"
+assert s.count(needle) == 1
+# A distinct application ID, but the compiled Java activity and receiver keep
+# their original fully qualified names (no implicit package-relative classes).
+s = s.replace('package="org.openomsi.game"', 'package="org.openomsi.questprobe"', 1)
+s = s.replace('android:name=".OmsiActivity"', 'android:name="org.openomsi.game.OmsiActivity"')
+s = s.replace('android:name=".OmsiActivity$Updated"', 'android:name="org.openomsi.game.OmsiActivity$Updated"')
+p.write_text(s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
+    <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
+    </queries>
+    <application""", 1))
+QUEST_MANIFEST
+fi
+# Stage the launcher resources and link the Quest manifest first. AAPT1 cannot
+# parse Android 11's <queries><provider>; AAPT2 can. Failing here saves a long
+# native rebuild when a manifest is invalid.
+mkdir -p "$build/assets/launcher"
+cp -R launcher/ui "$build/assets/launcher/ui"
+python3 scripts/stage-notices.py "$build/assets/notices"
+if [ "$quest_probe" = 1 ]; then
+    [ -x "$BUILD_TOOLS/aapt2" ] || { echo "AAPT2 is required for the Quest package." >&2; exit 1; }
+    "$BUILD_TOOLS/aapt2" compile --dir android/res -o "$build/res.zip"
+    "$BUILD_TOOLS/aapt2" link --auto-add-overlay --manifest "$build/AndroidManifest.xml" -I "$ANDROID_JAR" \
+        -A "$build/assets" -o "$build/unsigned.apk" "$build/res.zip"
+    "$BUILD_TOOLS/aapt2" dump badging "$build/unsigned.apk" | grep "package: name='org.openomsi.questprobe'"
+fi
+
 # --- the native code
 if [ "$quest_probe" = 1 ]; then
     cargo rustc --locked --profile android --target "$target" -p omsi-app --features quest-probe --lib --crate-type cdylib
@@ -83,31 +122,6 @@ fi
 "$BUILD_TOOLS/d8" --release --min-api 26 --lib "$ANDROID_JAR" --output "$build/apk" \
     $(find "$build/classes" -name '*.class')
 
-# --- the launcher page (the desktop launcher's, shown in a web view over the window)
-mkdir -p "$build/assets/launcher"
-cp -R launcher/ui "$build/assets/launcher/ui"
-python3 scripts/stage-notices.py "$build/assets/notices"
-
-# --- the package
-sed -e "s/@VERSION_CODE@/$code/" -e "s/@VERSION_NAME@/$version/" -e "s/android:label=\"openOMSI\"/android:label=\"$label\"/"     android/AndroidManifest.xml > "$build/AndroidManifest.xml"
-if [ "$quest_probe" = 1 ]; then
-    # The static loader has no AAR manifest merger. Add standard Android loader visibility.
-    # This is intentionally a panel diagnostic, not an immersive activity.
-    python3 - "$build/AndroidManifest.xml" <<'QUEST_MANIFEST'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text()
-needle = "    <application"
-assert s.count(needle) == 1
-p.write_text(s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
-    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
-    <queries>
-        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
-        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
-    </queries>
-    <application""", 1))
-QUEST_MANIFEST
-fi
 key=android/debug.keystore
 # (the CI signs with the same key every time when it is given as a secret: an update then
 # installs over the last release)
@@ -142,8 +156,26 @@ if [ -n "$play" ]; then
     printf '\nopenOMSI %s for Google Play: %s (%s)\n' "$version" "$PWD/$aab" "$(du -h "$aab" | cut -f1)"
     exit 0
 fi
-"$BUILD_TOOLS/aapt" package -f --rename-manifest-package "$package" -M "$build/AndroidManifest.xml" -S android/res -A "$build/assets" -I "$ANDROID_JAR" -F "$build/unsigned.apk"
-( cd "$build/apk" && "$BUILD_TOOLS/aapt" add ../unsigned.apk classes.dex lib/arm64-v8a/* >/dev/null )
+if [ "$quest_probe" = 1 ]; then
+    # Append only the code and native libraries to AAPT2's already linked APK.
+    python3 - "$build/unsigned.apk" "$build/apk" <<'QUEST_PACKAGE'
+from pathlib import Path
+import sys
+import zipfile
+apk, root = Path(sys.argv[1]), Path(sys.argv[2])
+files = [root / "classes.dex", *sorted((root / "lib" / "arm64-v8a").glob("*.so"))]
+assert (root / "lib" / "arm64-v8a" / "libopenomsi_game.so").is_file()
+with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as out:
+    for file in files:
+        assert file.is_file()
+        name = file.relative_to(root).as_posix()
+        assert name not in out.namelist(), name
+        out.write(file, name)
+QUEST_PACKAGE
+else
+    "$BUILD_TOOLS/aapt" package -f --rename-manifest-package "$package" -M "$build/AndroidManifest.xml" -S android/res -A "$build/assets" -I "$ANDROID_JAR" -F "$build/unsigned.apk"
+    ( cd "$build/apk" && "$BUILD_TOOLS/aapt" add ../unsigned.apk classes.dex lib/arm64-v8a/* >/dev/null )
+fi
 "$BUILD_TOOLS/zipalign" -f -p 4 "$build/unsigned.apk" "$build/aligned.apk"
 apk="dist/android/openOMSI-$version.apk"
 if [ "$quest_probe" = 1 ]; then apk="dist/android/openOMSI-Quest-Probe-$version.apk"; fi

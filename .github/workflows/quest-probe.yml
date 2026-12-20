@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 90
     env:
       OPENOMSI_QUEST_PROBE: "1"
-      OPENOMSI_VERSION: "0.1.1-quest-probe"
+      OPENOMSI_VERSION: "0.1.2-quest-probe"
       ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
     steps:
       - uses: actions/checkout@v7
@@ -32,13 +32,18 @@ jobs:
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           cmake --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: quest-probe-android
+          cache-on-failure: true
       - name: Build diagnostic APK
         run: sh scripts/build-android.sh
       - name: Verify signature and package
         run: |
           apk="dist/android/openOMSI-Quest-Probe-$OPENOMSI_VERSION.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep "package: name='org.openomsi.questprobe'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" | grep "package: name='org.openomsi.questprobe'"
+          unzip -tq "$apk"
       - uses: actions/upload-artifact@v7
         with:
           name: openOMSI-Quest-Probe
