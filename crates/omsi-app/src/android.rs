@@ -115,7 +115,8 @@ fn android_main(app: AndroidApp) {
     #[cfg(feature = "quest-probe")]
     {
         // android_main owns the live activity while the loader queries it.
-        // Never start a session, create a Vulkan device, or change content here.
+        // The graphics diagnostic may create inactive XR/Vulkan objects, but
+        // never begins a session, submits a frame or changes user content.
         let result = unsafe {
             omsi_xr::quest_probe::probe(app.vm_as_ptr(), app.activity_as_ptr())
         };
@@ -130,7 +131,12 @@ fn android_main(app: AndroidApp) {
             }
         };
         if let Ok(json) = serde_json::to_string_pretty(&report) {
-            let path = content.join("quest-probe.json");
+            let report_name = if cfg!(feature = "quest-graphics") {
+                "quest-graphics-probe.json"
+            } else {
+                "quest-probe.json"
+            };
+            let path = content.join(report_name);
             if let Err(error) = std::fs::write(&path, json) {
                 log::warn!("Could not write {}: {error}", path.display());
             }

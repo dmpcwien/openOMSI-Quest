@@ -15,8 +15,10 @@ serde_json.workspace = true
 
 [features]
 quest-probe = ["dep:openxr"]
+quest-graphics = ["quest-probe", "dep:ash"]
 
 [target.'cfg(target_os = "android")'.dependencies]
+ash = { version = "0.38", optional = true }
 # Bundle the Khronos loader using the same Rust binding version as the PC backend.
 openxr = { version = "0.22", default-features = false, features = ["static"], optional = true }
 

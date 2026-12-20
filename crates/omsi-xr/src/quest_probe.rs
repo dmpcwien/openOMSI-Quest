@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Android OpenXR capability discovery. No frame loop, swapchain, or VR output yet.
+//! Android OpenXR capability discovery, optionally testing inactive graphics objects.
+//! No frame loop or VR output yet.
 //! The caller uses the live NativeActivity on the Android application thread.
 use anyhow::{Context, Result, bail};
 use openxr as xr;
@@ -23,6 +24,8 @@ pub struct Capabilities {
     pub vulkan_min_version: String,
     pub vulkan_max_version: String,
     pub eyes: Vec<EyeCapabilities>,
+    #[cfg(feature = "quest-graphics")]
+    pub(crate) graphics_check: crate::quest_graphics::GraphicsReport,
 }
 
 /// Detect the native runtime and its stereo/Vulkan requirements.
@@ -77,6 +80,14 @@ pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void) -> Result<Capabiliti
         max_height: view.max_image_rect_height,
         recommended_samples: view.recommended_swapchain_sample_count,
     }).collect();
+    #[cfg(feature = "quest-graphics")]
+    let graphics_check = crate::quest_graphics::check(
+        &instance,
+        system,
+        requirements,
+        views.iter().map(|v| v.max_image_rect_width).min().unwrap_or(0).min(256),
+        views.iter().map(|v| v.max_image_rect_height).min().unwrap_or(0).min(256),
+    );
     Ok(Capabilities {
         runtime_name: runtime.runtime_name,
         runtime_version: runtime.runtime_version.to_string(),
@@ -84,5 +95,7 @@ pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void) -> Result<Capabiliti
         vulkan_min_version: requirements.min_api_version_supported.to_string(),
         vulkan_max_version: requirements.max_api_version_supported.to_string(),
         eyes,
+        #[cfg(feature = "quest-graphics")]
+        graphics_check,
     })
 }

@@ -7,5 +7,7 @@ pub mod navigator;
 pub mod stereo;
 #[cfg(all(target_os = "android", feature = "quest-probe"))]
 pub mod quest_probe;
+#[cfg(all(target_os = "android", feature = "quest-graphics"))]
+mod quest_graphics;
 #[cfg(windows)]
 pub mod openxr;

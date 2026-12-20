@@ -35,6 +35,14 @@ label=openOMSI
 if [ -n "${OPENOMSI_PR:-}" ]; then package=org.openomsi.game.pr; label="openOMSI PR #$OPENOMSI_PR"; fi
 # Separate experimental package: it does not replace the ordinary Android build.
 quest_probe=${OPENOMSI_QUEST_PROBE:-0}
+quest_graphics=${OPENOMSI_QUEST_GRAPHICS:-0}
+quest_feature=quest-probe
+quest_apk_prefix=openOMSI-Quest-Probe
+if [ "$quest_graphics" = 1 ]; then
+    quest_probe=1
+    quest_feature=quest-graphics
+    quest_apk_prefix=openOMSI-Quest-Graphics
+fi
 if [ "$quest_probe" = 1 ]; then
     [ -z "$play" ] || { echo "Quest probe is not a Play build." >&2; exit 1; }
     command -v cmake >/dev/null || { echo "CMake is required for the OpenXR loader." >&2; exit 1; }
@@ -45,6 +53,10 @@ if [ "$quest_probe" = 1 ]; then
     export CMAKE_aarch64_linux_android="$PWD/scripts/quest-cmake.sh"
     package=org.openomsi.questprobe
     label="openOMSI Quest Probe"
+    if [ "$quest_graphics" = 1 ]; then
+        package=org.openomsi.questgraphics
+        label="openOMSI Quest Graphics"
+    fi
 fi
 target=aarch64-linux-android
 build=android/build
@@ -56,7 +68,7 @@ sed -e "s/@VERSION_CODE@/$code/" -e "s/@VERSION_NAME@/$version/" -e "s/android:l
 if [ "$quest_probe" = 1 ]; then
     # The static loader has no AAR manifest merger. Add standard Android loader visibility.
     # This is intentionally a panel diagnostic, not an immersive activity.
-    python3 - "$build/AndroidManifest.xml" <<'QUEST_MANIFEST'
+    python3 - "$build/AndroidManifest.xml" "$package" <<'QUEST_MANIFEST'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 s = p.read_text()
@@ -64,7 +76,8 @@ needle = "    <application"
 assert s.count(needle) == 1
 # A distinct application ID, but the compiled Java activity and receiver keep
 # their original fully qualified names (no implicit package-relative classes).
-s = s.replace('package="org.openomsi.game"', 'package="org.openomsi.questprobe"', 1)
+assert sys.argv[2] in ("org.openomsi.questprobe", "org.openomsi.questgraphics")
+s = s.replace('package="org.openomsi.game"', f'package="{sys.argv[2]}"', 1)
 s = s.replace('android:name=".OmsiActivity"', 'android:name="org.openomsi.game.OmsiActivity"')
 s = s.replace('android:name=".OmsiActivity$Updated"', 'android:name="org.openomsi.game.OmsiActivity$Updated"')
 p.write_text(s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
@@ -87,12 +100,12 @@ if [ "$quest_probe" = 1 ]; then
     "$BUILD_TOOLS/aapt2" compile --dir android/res -o "$build/res.zip"
     "$BUILD_TOOLS/aapt2" link --auto-add-overlay --manifest "$build/AndroidManifest.xml" -I "$ANDROID_JAR" \
         -A "$build/assets" -o "$build/unsigned.apk" "$build/res.zip"
-    "$BUILD_TOOLS/aapt2" dump badging "$build/unsigned.apk" | grep "package: name='org.openomsi.questprobe'"
+    "$BUILD_TOOLS/aapt2" dump badging "$build/unsigned.apk" | grep "package: name='$package'"
 fi
 
 # --- the native code
 if [ "$quest_probe" = 1 ]; then
-    cargo rustc --locked --profile android --target "$target" -p omsi-app --features quest-probe --lib --crate-type cdylib
+    cargo rustc --locked --profile android --target "$target" -p omsi-app --features "$quest_feature" --lib --crate-type cdylib
 else
     cargo rustc --locked --profile android --target "$target" -p omsi-app --lib --crate-type cdylib
 fi
@@ -178,7 +191,7 @@ else
 fi
 "$BUILD_TOOLS/zipalign" -f -p 4 "$build/unsigned.apk" "$build/aligned.apk"
 apk="dist/android/openOMSI-$version.apk"
-if [ "$quest_probe" = 1 ]; then apk="dist/android/openOMSI-Quest-Probe-$version.apk"; fi
+if [ "$quest_probe" = 1 ]; then apk="dist/android/$quest_apk_prefix-$version.apk"; fi
 "$BUILD_TOOLS/apksigner" sign --ks "$key" --ks-pass pass:android --key-pass pass:android \
     --ks-key-alias openomsi --out "$apk" "$build/aligned.apk"
 rm -f "$apk.idsig"

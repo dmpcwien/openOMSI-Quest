@@ -4484,6 +4484,7 @@ name = "omsi-xr"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ash",
  "glam",
  "log",
  "omsi-cfg",
