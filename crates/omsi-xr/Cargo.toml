@@ -12,18 +12,19 @@ anyhow.workspace = true
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+pollster.workspace = true
 
 [features]
 quest-probe = ["dep:openxr"]
 quest-graphics = ["quest-probe", "dep:ash"]
+quest-interop = ["quest-graphics", "dep:wgpu", "dep:wgpu-hal"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 ash = { version = "0.38", optional = true }
+wgpu = { workspace = true, optional = true }
+wgpu-hal = { workspace = true, features = ["vulkan"], optional = true }
 # Bundle the Khronos loader using the same Rust binding version as the PC backend.
 openxr = { version = "0.22", default-features = false, features = ["static"], optional = true }
-
-[dev-dependencies]
-pollster.workspace = true
 
 # Windows: the OpenXR session on Direct3D 12, sharing wgpu's device (see `openxr`)
 [target.'cfg(windows)'.dependencies]

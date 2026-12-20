@@ -36,12 +36,18 @@ if [ -n "${OPENOMSI_PR:-}" ]; then package=org.openomsi.game.pr; label="openOMSI
 # Separate experimental package: it does not replace the ordinary Android build.
 quest_probe=${OPENOMSI_QUEST_PROBE:-0}
 quest_graphics=${OPENOMSI_QUEST_GRAPHICS:-0}
+quest_interop=${OPENOMSI_QUEST_INTEROP:-0}
+if [ "$quest_interop" = 1 ]; then quest_graphics=1; fi
 quest_feature=quest-probe
 quest_apk_prefix=openOMSI-Quest-Probe
 if [ "$quest_graphics" = 1 ]; then
     quest_probe=1
     quest_feature=quest-graphics
     quest_apk_prefix=openOMSI-Quest-Graphics
+fi
+if [ "$quest_interop" = 1 ]; then
+    quest_feature=quest-interop
+    quest_apk_prefix=openOMSI-Quest-Interop
 fi
 if [ "$quest_probe" = 1 ]; then
     [ -z "$play" ] || { echo "Quest probe is not a Play build." >&2; exit 1; }
@@ -56,6 +62,10 @@ if [ "$quest_probe" = 1 ]; then
     if [ "$quest_graphics" = 1 ]; then
         package=org.openomsi.questgraphics
         label="openOMSI Quest Graphics"
+    fi
+    if [ "$quest_interop" = 1 ]; then
+        package=org.openomsi.questinterop
+        label="openOMSI Quest Interop"
     fi
 fi
 target=aarch64-linux-android
@@ -76,7 +86,7 @@ needle = "    <application"
 assert s.count(needle) == 1
 # A distinct application ID, but the compiled Java activity and receiver keep
 # their original fully qualified names (no implicit package-relative classes).
-assert sys.argv[2] in ("org.openomsi.questprobe", "org.openomsi.questgraphics")
+assert sys.argv[2] in ("org.openomsi.questprobe", "org.openomsi.questgraphics", "org.openomsi.questinterop")
 s = s.replace('package="org.openomsi.game"', f'package="{sys.argv[2]}"', 1)
 s = s.replace('android:name=".OmsiActivity"', 'android:name="org.openomsi.game.OmsiActivity"')
 s = s.replace('android:name=".OmsiActivity$Updated"', 'android:name="org.openomsi.game.OmsiActivity$Updated"')

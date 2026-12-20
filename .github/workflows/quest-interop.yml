@@ -1,0 +1,54 @@
+name: Quest renderer Vulkan interop diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [quest-vr-stage4]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENOMSI_QUEST_INTEROP: "1"
+      OPENOMSI_VERSION: "0.1.4-quest-interop"
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "17"
+      - name: Install Android SDK and NDK
+        shell: bash
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          cmake --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: quest-probe-android
+          cache-on-failure: true
+      - name: Build diagnostic APK
+        run: sh scripts/build-android.sh
+      - name: Verify signature and package
+        run: |
+          apk="dist/android/openOMSI-Quest-Interop-$OPENOMSI_VERSION.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" | grep "package: name='org.openomsi.questinterop'"
+          unzip -tq "$apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openOMSI-Quest-Interop
+          path: |
+            dist/android/openOMSI-Quest-Interop-*.apk
+            LICENSE
+          if-no-files-found: error
+          retention-days: 14

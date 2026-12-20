@@ -9,5 +9,7 @@ pub mod stereo;
 pub mod quest_probe;
 #[cfg(all(target_os = "android", feature = "quest-graphics"))]
 mod quest_graphics;
+#[cfg(all(target_os = "android", feature = "quest-interop"))]
+mod quest_interop;
 #[cfg(windows)]
 pub mod openxr;

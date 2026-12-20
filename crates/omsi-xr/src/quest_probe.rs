@@ -26,6 +26,8 @@ pub struct Capabilities {
     pub eyes: Vec<EyeCapabilities>,
     #[cfg(feature = "quest-graphics")]
     pub(crate) graphics_check: crate::quest_graphics::GraphicsReport,
+    #[cfg(feature = "quest-interop")]
+    pub(crate) interop_check: crate::quest_interop::InteropReport,
 }
 
 /// Detect the native runtime and its stereo/Vulkan requirements.
@@ -33,7 +35,7 @@ pub struct Capabilities {
 /// # Safety
 /// Both pointers must be valid JNI handles from the same live Android activity.
 /// The caller must keep them valid until this function returns.
-pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void) -> Result<Capabilities> {
+pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void, _android_sdk_version: u32) -> Result<Capabilities> {
     if vm.is_null() || activity.is_null() {
         bail!("missing Android VM or activity");
     }
@@ -88,6 +90,8 @@ pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void) -> Result<Capabiliti
         views.iter().map(|v| v.max_image_rect_width).min().unwrap_or(0).min(256),
         views.iter().map(|v| v.max_image_rect_height).min().unwrap_or(0).min(256),
     );
+    #[cfg(feature = "quest-interop")]
+    let interop_check = crate::quest_interop::check(&instance, system, requirements, _android_sdk_version);
     Ok(Capabilities {
         runtime_name: runtime.runtime_name,
         runtime_version: runtime.runtime_version.to_string(),
@@ -97,5 +101,7 @@ pub unsafe fn probe(vm: *mut c_void, activity: *mut c_void) -> Result<Capabiliti
         eyes,
         #[cfg(feature = "quest-graphics")]
         graphics_check,
+        #[cfg(feature = "quest-interop")]
+        interop_check,
     })
 }

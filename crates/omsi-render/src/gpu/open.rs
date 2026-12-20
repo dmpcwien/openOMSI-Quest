@@ -87,6 +87,18 @@ impl Renderer {
         format: Option<wgpu::TextureFormat>,
         options: RenderOptions,
     ) -> Result<Opened> {
+        Self::open_on_with_device_provider(adapter, surface, format, options, None).await
+    }
+
+    /// Open using a platform-owned device (e.g. the OpenXR runtime), while
+    /// retaining the renderer's own feature and limit negotiation.
+    pub async fn open_on_with_device_provider(
+        adapter: wgpu::Adapter,
+        surface: Option<&wgpu::Surface<'_>>,
+        format: Option<wgpu::TextureFormat>,
+        options: RenderOptions,
+        device_provider: Option<&mut (dyn FnMut(&wgpu::Adapter, &wgpu::DeviceDescriptor<'_>) -> Result<(wgpu::Device, wgpu::Queue)> + Send)>,
+    ) -> Result<Opened> {
         let info = adapter.get_info();
         let asked_options = options;
         // test hooks for an adapter that cannot be opened: an error, or wgpu going down
@@ -244,6 +256,9 @@ impl Renderer {
             ..Default::default()
         };
         let mut options = options;
+        if device_provider.is_some() && dlss_extensions.is_some() {
+            return Err(anyhow!("custom platform device provider cannot negotiate DLSS"));
+        }
         let made = dlss_extensions.and_then(|extensions| {
             match upscaler_device::open_with(&adapter, &desc, extensions) {
                 Ok(made) => Some(made),
@@ -257,9 +272,13 @@ impl Renderer {
                 }
             }
         });
-        let (device, queue) = match made {
-            Some(made) => made,
-            None => request_device(&adapter, desc).await?,
+        let (device, queue) = if let Some(provider) = device_provider {
+            provider(&adapter, &desc)?
+        } else {
+            match made {
+                Some(made) => made,
+                None => request_device(&adapter, desc).await?,
+            }
         };
         log::info!("graphics device opened; compiling renderer pipelines");
         if auxiliary_context().is_none() {

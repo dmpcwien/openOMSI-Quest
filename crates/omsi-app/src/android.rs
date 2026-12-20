@@ -118,7 +118,7 @@ fn android_main(app: AndroidApp) {
         // The graphics diagnostic may create inactive XR/Vulkan objects, but
         // never begins a session, submits a frame or changes user content.
         let result = unsafe {
-            omsi_xr::quest_probe::probe(app.vm_as_ptr(), app.activity_as_ptr())
+            omsi_xr::quest_probe::probe(app.vm_as_ptr(), app.activity_as_ptr(), prop("ro.build.version.sdk").parse().unwrap_or(0))
         };
         let report = match result {
             Ok(report) => {
@@ -131,7 +131,9 @@ fn android_main(app: AndroidApp) {
             }
         };
         if let Ok(json) = serde_json::to_string_pretty(&report) {
-            let report_name = if cfg!(feature = "quest-graphics") {
+            let report_name = if cfg!(feature = "quest-interop") {
+                "quest-interop-probe.json"
+            } else if cfg!(feature = "quest-graphics") {
                 "quest-graphics-probe.json"
             } else {
                 "quest-probe.json"
