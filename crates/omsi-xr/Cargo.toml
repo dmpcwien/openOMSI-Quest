@@ -13,6 +13,13 @@ log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[features]
+quest-probe = ["dep:openxr"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Bundle the Khronos loader using the same Rust binding version as the PC backend.
+openxr = { version = "0.22", default-features = false, features = ["static"], optional = true }
+
 [dev-dependencies]
 pollster.workspace = true
 

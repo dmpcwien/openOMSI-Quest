@@ -75,6 +75,10 @@ fn android_main(app: AndroidApp) {
         }
     }
     init_log();
+    // A diagnostic build is a separate application and must not self-update to
+    // an ordinary upstream Android APK.
+    #[cfg(feature = "quest-probe")]
+    unsafe { std::env::set_var("OMSI_NO_UPDATE", "1") };
     rescue_update();
     // the content folder (mods, archives, screenshots): on the shared storage when the
     // app may write there, else in the app's own folder on it
@@ -107,6 +111,32 @@ fn android_main(app: AndroidApp) {
                 }
             }
         }
+    }
+    #[cfg(feature = "quest-probe")]
+    {
+        // android_main owns the live activity while the loader queries it.
+        // Never start a session, create a Vulkan device, or change content here.
+        let result = unsafe {
+            omsi_xr::quest_probe::probe(app.vm_as_ptr(), app.activity_as_ptr())
+        };
+        let report = match result {
+            Ok(report) => {
+                log::info!("Quest probe: OpenXR capability query succeeded (not VR rendering)");
+                serde_json::json!({"status": "capabilities_detected", "immersive_rendering": false, "report": report})
+            }
+            Err(error) => {
+                log::warn!("Quest probe failed: {error:#}");
+                serde_json::json!({"status": "probe_failed", "immersive_rendering": false, "error": format!("{error:#}")})
+            }
+        };
+        if let Ok(json) = serde_json::to_string_pretty(&report) {
+            let path = content.join("quest-probe.json");
+            if let Err(error) = std::fs::write(&path, json) {
+                log::warn!("Could not write {}: {error}", path.display());
+            }
+        }
+        // env.txt may contain upstream settings; diagnostic builds never request updates.
+        unsafe { std::env::set_var("OMSI_NO_UPDATE", "1") };
     }
     log::info!("home {:?}, content {}", std::env::var_os("HOME"), content.display());
     omsi_cfg::migrate_legacy_data_dir();

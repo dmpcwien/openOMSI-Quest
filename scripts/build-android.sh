@@ -33,13 +33,25 @@ fi
 package=org.openomsi.game
 label=openOMSI
 if [ -n "${OPENOMSI_PR:-}" ]; then package=org.openomsi.game.pr; label="openOMSI PR #$OPENOMSI_PR"; fi
+# Separate experimental package: it does not replace the ordinary Android build.
+quest_probe=${OPENOMSI_QUEST_PROBE:-0}
+if [ "$quest_probe" = 1 ]; then
+    [ -z "$play" ] || { echo "Quest probe is not a Play build." >&2; exit 1; }
+    command -v cmake >/dev/null || { echo "CMake is required for the OpenXR loader." >&2; exit 1; }
+    package=org.openomsi.questprobe
+    label="openOMSI Quest Probe"
+fi
 target=aarch64-linux-android
 build=android/build
 rm -rf "$build"
 mkdir -p "$build/classes" "$build/apk/lib/arm64-v8a" dist/android
 
 # --- the native code
-cargo rustc --locked --profile android --target "$target" -p omsi-app --lib --crate-type cdylib
+if [ "$quest_probe" = 1 ]; then
+    cargo rustc --locked --profile android --target "$target" -p omsi-app --features quest-probe --lib --crate-type cdylib
+else
+    cargo rustc --locked --profile android --target "$target" -p omsi-app --lib --crate-type cdylib
+fi
 so="target/$target/android/libopenomsi_game.so"
 cp "$so" "$build/apk/lib/arm64-v8a/"
 # every symbol the library needs must be in the system's libraries (Android loads it with
@@ -73,6 +85,24 @@ python3 scripts/stage-notices.py "$build/assets/notices"
 
 # --- the package
 sed -e "s/@VERSION_CODE@/$code/" -e "s/@VERSION_NAME@/$version/" -e "s/android:label=\"openOMSI\"/android:label=\"$label\"/"     android/AndroidManifest.xml > "$build/AndroidManifest.xml"
+if [ "$quest_probe" = 1 ]; then
+    # The static loader has no AAR manifest merger. Add standard Android loader visibility.
+    # This is intentionally a panel diagnostic, not an immersive activity.
+    python3 - "$build/AndroidManifest.xml" <<'QUEST_MANIFEST'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+needle = "    <application"
+assert s.count(needle) == 1
+p.write_text(s.replace(needle, """    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
+    <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
+    </queries>
+    <application""", 1))
+QUEST_MANIFEST
+fi
 key=android/debug.keystore
 # (the CI signs with the same key every time when it is given as a secret: an update then
 # installs over the last release)
@@ -111,6 +141,7 @@ fi
 ( cd "$build/apk" && "$BUILD_TOOLS/aapt" add ../unsigned.apk classes.dex lib/arm64-v8a/* >/dev/null )
 "$BUILD_TOOLS/zipalign" -f -p 4 "$build/unsigned.apk" "$build/aligned.apk"
 apk="dist/android/openOMSI-$version.apk"
+if [ "$quest_probe" = 1 ]; then apk="dist/android/openOMSI-Quest-Probe-$version.apk"; fi
 "$BUILD_TOOLS/apksigner" sign --ks "$key" --ks-pass pass:android --key-pass pass:android \
     --ks-key-alias openomsi --out "$apk" "$build/aligned.apk"
 rm -f "$apk.idsig"

@@ -4,5 +4,7 @@
 //! scene to draw each frame and edits the placements.
 
 pub mod navigator;
+#[cfg(all(target_os = "android", feature = "quest-probe"))]
+pub mod quest_probe;
 #[cfg(windows)]
 pub mod openxr;
