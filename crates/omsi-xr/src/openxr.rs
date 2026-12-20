@@ -11,6 +11,8 @@ use windows::core::Interface;
 
 use omsi_render::{Camera, Lighting, Renderer, Scene};
 
+use crate::stereo::{initial_yaw_rotation, zoom_eye_position, zoom_projection};
+
 mod pointer;
 use pointer::HeadPointer;
 mod sync;
@@ -1149,75 +1151,21 @@ fn xr_rotation(pose: xr::Posef) -> Quat {
     Quat::from_xyzw(q.x, q.y, q.z, q.w).normalize()
 }
 
-fn initial_yaw_rotation(rotation: Quat) -> Quat {
-    let forward = rotation * Vec3::NEG_Z;
-    let horizontal = Vec3::new(forward.x, 0.0, forward.z).normalize_or_zero();
-    if horizontal == Vec3::ZERO {
-        Quat::IDENTITY
-    } else {
-        Quat::from_rotation_y((-horizontal.x).atan2(-horizontal.z))
+fn eye_fov(fov: xr::Fovf) -> crate::stereo::EyeFov {
+    crate::stereo::EyeFov {
+        angle_left: fov.angle_left,
+        angle_right: fov.angle_right,
+        angle_up: fov.angle_up,
+        angle_down: fov.angle_down,
     }
 }
 
 fn eye_camera(base: &Camera, position: Vec3, rotation: Quat, fov: xr::Fovf) -> Camera {
-    let right = base.right().normalize_or(Vec3::X);
-    // The headset-to-world transform must be rigid. Camera::up() returns world
-    // up for a level roll, even if the bus camera is pitched on a slope; that
-    // vector is then not perpendicular to its forward direction.
-    let up = right.cross(base.forward()).normalize_or(Vec3::Y);
-    let back = -base.forward();
-    let to_world = |v: Vec3| right * v.x + up * v.y + back * v.z;
-    let forward = to_world(rotation * Vec3::NEG_Z).normalize();
-    let eye_up = to_world(rotation * Vec3::Y).normalize();
-    let level_right = Vec3::new(forward.y, -forward.x, 0.0).normalize_or_zero();
-    let level_up = level_right.cross(forward);
-    Camera {
-        position: base.position + DVec3::from(to_world(position)),
-        yaw: forward.x.atan2(forward.y).to_degrees(),
-        pitch: forward.z.asin().to_degrees(),
-        roll: eye_up
-            .dot(level_right)
-            .atan2(eye_up.dot(level_up))
-            .to_degrees(),
-        fov_deg: (fov.angle_up - fov.angle_down).to_degrees(),
-        ..*base
-    }
+    crate::stereo::eye_camera(base, position, rotation, eye_fov(fov))
 }
 
 fn eye_projection(fov: xr::Fovf, near: f32, far: f32) -> Mat4 {
-    let left = fov.angle_left.tan();
-    let right = fov.angle_right.tan();
-    let bottom = fov.angle_down.tan();
-    let top = fov.angle_up.tan();
-    let depth = far - near;
-    Mat4::from_cols_array(&[
-        2.0 / (right - left),
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        2.0 / (top - bottom),
-        0.0,
-        0.0,
-        (right + left) / (right - left),
-        (top + bottom) / (top - bottom),
-        near / depth,
-        -1.0,
-        0.0,
-        0.0,
-        near * far / depth,
-        0.0,
-    ])
-}
-
-fn zoom_eye_position(eye: Vec3, center: Vec3, zoom: f32) -> Vec3 {
-    center + (eye - center) / zoom
-}
-
-fn zoom_projection(mut projection: Mat4, zoom: f32) -> Mat4 {
-    projection.x_axis.x *= zoom;
-    projection.y_axis.y *= zoom;
-    projection
+    crate::stereo::eye_projection(eye_fov(fov), near, far)
 }
 
 #[cfg(test)]

@@ -1,0 +1,33 @@
+name: Quest stereo camera tests
+on:
+  push:
+    branches: [quest-vr-stage2]
+    paths:
+      - 'crates/omsi-xr/**'
+      - '.github/workflows/quest-stereo-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quest-stereo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  stereo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libudev-dev
+      - uses: Swatinem/rust-cache@v2
+      - name: Shared stereo camera tests
+        run: cargo test --locked -p omsi-xr --lib stereo::tests
+      - name: Existing Windows stereo zoom regression
+        if: runner.os == 'Windows'
+        run: cargo test --locked -p omsi-xr --lib zoom_tests

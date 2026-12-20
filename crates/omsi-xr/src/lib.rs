@@ -4,6 +4,7 @@
 //! scene to draw each frame and edits the placements.
 
 pub mod navigator;
+pub mod stereo;
 #[cfg(all(target_os = "android", feature = "quest-probe"))]
 pub mod quest_probe;
 #[cfg(windows)]
