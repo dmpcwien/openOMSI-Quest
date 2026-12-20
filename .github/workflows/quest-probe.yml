@@ -1,6 +1,8 @@
 name: Quest OpenXR diagnostic
 on:
   workflow_dispatch:
+  push:
+    branches: [quest-build]
 permissions:
   contents: read
 jobs:
@@ -9,7 +11,7 @@ jobs:
     timeout-minutes: 90
     env:
       OPENOMSI_QUEST_PROBE: "1"
-      OPENOMSI_VERSION: "0.1.0-quest-probe"
+      OPENOMSI_VERSION: "0.1.1-quest-probe"
       ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
     steps:
       - uses: actions/checkout@v7

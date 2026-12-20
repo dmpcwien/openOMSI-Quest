@@ -38,6 +38,11 @@ quest_probe=${OPENOMSI_QUEST_PROBE:-0}
 if [ "$quest_probe" = 1 ]; then
     [ -z "$play" ] || { echo "Quest probe is not a Play build." >&2; exit 1; }
     command -v cmake >/dev/null || { echo "CMake is required for the OpenXR loader." >&2; exit 1; }
+    # openxr-sys 0.14's CMake install target can resolve an empty Android
+    # include directory to /openxr under CMake 4.5. Keep all installs local.
+    OPENOMSI_REAL_CMAKE=$(command -v cmake)
+    export OPENOMSI_REAL_CMAKE
+    export CMAKE_aarch64_linux_android="$PWD/scripts/quest-cmake.sh"
     package=org.openomsi.questprobe
     label="openOMSI Quest Probe"
 fi
