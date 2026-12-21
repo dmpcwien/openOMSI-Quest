@@ -27,7 +27,12 @@ def geometry(scenery,write,block,trees,obj,uid):
         write(scenery/'model'/(name+'.x'),s+'}\n}\n')
         return block('mesh',name+'.x')
     pole=list(box(0,0,0,.11,.11,2.4,0))+list(box(0,0,2.35,.43,.29,1.12,1))
-    lamp='[trafficlight]\n\n'+model('Mast',pole,['.39;.41;.38','.05;.06;.06'])
+    pole+=list(box(0,0,.04,.18,.18,.43,0))
+    for z in (2.56,2.91,3.26):
+        pole.append(([(.144*math.cos(j*math.pi/10),-.152,z+.144*math.sin(j*math.pi/10)) for j in range(20)],2))
+        for j in range(10):
+            pole.append(([(.158*math.cos(k*math.pi/10),y,z+.158*math.sin(k*math.pi/10)) for k,y in ((j,-.15),(j+1,-.15),(j+1,-.32),(j,-.32))],1))
+    lamp='[trafficlight]\n\n'+model('Mast',pole,['.39;.41;.38','.05;.06;.06','.18;.19;.19'])
     for i,(channel,c) in enumerate([('red','1;.03;.01'),('yellow','1;.72;0'),('green','.02;1;.32')]):
         circle=[(.14*math.cos(j*math.pi/6),-.16,3.26-i*.35+.14*math.sin(j*math.pi/6)) for j in range(12)]
         lamp+=model(channel,[(circle,0)],[c])+block('visible',channel,1)
@@ -90,6 +95,19 @@ def geometry(scenery,write,block,trees,obj,uid):
             for y in [-1.4,1.36]:
                 for rad,x,k in [(.33,.9,2),(.19,.915,5)]:
                     car.append(([(s*x,y+rad*math.cos(t*math.pi/6),.37+rad*math.sin(t*math.pi/6)) for t in range(12)],k))
+        # Distinct bumpers, radiator grille, door seams and tyre tread.
+        for end in (-1,1):
+            car+=list(box(0,end*2.138,.32,1.71,.045,.086,2))
+            car+=list(box(0,end*2.14,.86,1.66,.018,.032,5))
+        for row in range(4):car+=list(box(0,2.14,.59+row*.054,.84,.022,.043,2))
+        for side in (-1,1):
+            car+=list(box(side*.883,-.3,.42,.012,.014,.5,2))
+            car+=list(box(side*.884,0,.37,.017,3.98,.058,2))
+            for y in (-1.22,-.13):car+=list(box(side*.893,y,.82,.026,.172,.037,5))
+            for y in (-1.4,1.36):
+                for t in range(12):
+                    car.append(([(side*x,y+.33*math.cos(k*math.pi/6),.37+.33*math.sin(k*math.pi/6)) for x,k in ((.9,t),(.66,t),(.66,t+1),(.9,t+1))],2))
+                car.append(([(side*.92,y+.067*math.cos(t*math.pi/4),.37+.067*math.sin(t*math.pi/4)) for t in range(8)],2))
         name='Pkw'+str(i)
         write(scenery/(name+'.sco'),model(name,car,[paint,'.18;.24;.28','.10;.10;.11','.8;.05;.025','.95;.95;.87','.57;.59;.6']))
 
@@ -130,19 +148,36 @@ def boards(d,scenery,write,block):
     (scenery/'texture').mkdir()
     common=(scenery/'Halt.sco').read_text(encoding='cp1252')
     for i,(sid,(name,x,y)) in enumerate(d['stops'].items(),1):
-        lines='  '.join(sorted({p['line'] for p in d['patterns'] if sid in p['ids']}))
+        targets=collections.defaultdict(collections.Counter)
+        serving=set()
+        for pattern in d['patterns']:
+            if sid not in pattern['ids']:continue
+            line=pattern['line']
+            serving.add(line)
+            if sid in pattern['ids'][:-1]:
+                targets[line][pattern['head'].removeprefix('Wien ')]+=len(pattern['runs'])
+        groups=collections.defaultdict(list)
+        for line in sorted(serving):
+            dest=targets[line].most_common(1)[0][0] if targets[line] else 'Endstation'
+            groups[dest].append(line)
+        directions='    '.join('/'.join(ls)+'  →  '+dest for dest,ls in groups.items())
+        lines='  '.join(sorted(serving))
         base=f'Tafel_{i}'
-        run(['convert','-size','512x128','xc:white','-font','DejaVu-Sans-Bold','-fill','#b40d28',
-             '-draw','rectangle 0,0 511,56','-fill','white','-gravity','North','-pointsize','42',
-             '-annotate','+0+2',lines,'-fill','#151a23','-pointsize',str(min(40,755//len(name))),
-             '-annotate','+0+67',name,'-type','TrueColor','BMP3:'+str(scenery/'texture'/(base+'.bmp'))],check=True)
+        args=['convert','-size','768x224','xc:white','-font','DejaVu-Sans-Bold',
+              '-fill','#bd1631','-draw','rectangle 0,0 767,60','-fill','#16263a',
+              '-draw','rectangle 0,158 767,223','-gravity','North']
+        for y,label,colour,cap in [(1,lines,'white',48),(66,name,'#172334',63),(168,directions,'white',37)]:
+            size=min(cap,int(1090/len(label)))
+            args+=['-fill',colour,'-pointsize',str(size),'-annotate','+0+'+str(y+(cap-size)//2),label]
+        run(args+['-type','TrueColor','BMP3:'+str(scenery/'texture'/(base+'.bmp'))],check=True)
+        print('Steig',i,name,'|',directions)
         mesh='''xof 0303txt 0032
 Mesh {
 4;
--.81;1.79;-.09;,
-.81;1.79;-.09;,
-.81;2.195;-.09;,
--.81;2.195;-.09;;
+-.81;1.754;-.09;,
+.81;1.754;-.09;,
+.81;2.227;-.09;,
+-.81;2.227;-.09;;
 4;
 3;0,1,2;,3;0,2,3;,3;2,1,0;,3;3,2,0;;
 MeshTextureCoords { 4; 0;1;, 1;1;, 1;0;, 0;0;; }

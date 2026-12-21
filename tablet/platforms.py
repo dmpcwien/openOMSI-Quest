@@ -64,6 +64,21 @@ def furnish(placed,paving,face,trees):
         box(.94,-2.9,.67,.06,2.8,.34,9)
         box(.9,-2.9,1.62,.06,3.5,.075,8)
         for t in (-4,-1.8):box(.8,t,.12,.1,.09,.44,7)
+        # Ribbed boarding strip and contrasting edge, inside the platform.
+        box(-.455,-1,.12,.08,8.94,.008,5)
+        for k in range(5):box(-.36+k*.048,-1,.121,.023,8.94,.009,3)
+        for t in (-5.35,-4.75,-.72,.05,.82,1.59,2.36,3.13):
+            box(.39,t,.119,1.09,.014,.005,3)
+        for k in range(6):box(.32,-.32+.065*k,.124,1.12,.032,.006,5)
+        # Roof frame, slatted seat, back rails and lighting strip.
+        for t in (-4.86,-.94):box(.08,t,2.39,1.74,.06,.09,7)
+        box(-.39,-2.9,2.45,.12,3.4,.03,5)
+        for t in (-3.48,-2.32):box(.91,t,.14,.045,.045,2.34,7)
+        for z in (1.24,1.32):box(.90,-2.9,z,.04,3.45,.027,5)
+        for k in range(4):box(.68+.083*k,-2.9,.64,.065,2.78,.024,9)
+        for t in (-4.21,-2.9,-1.59):
+            box(.73,t,.64,.045,.045,.17,7)
+            box(.81,t,.81,.29,.045,.04,7)
     print(count,'shelters')
 
 def walks(paving,foot,placed,crossings,path):

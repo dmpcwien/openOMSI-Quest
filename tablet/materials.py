@@ -11,6 +11,18 @@ def generate(folder):
     def rect(x,y,w,h,c):a[y:y+h,x:x+w]=c
     def save(key,noise):
         grain=rng.normal(size=(n,n,1))*noise
+        # Seamless low frequency colour variation on paving, lawns and stucco.
+        if key in (0,1,16,19,20) or 10<=key<=15:
+            patch=np.random.default_rng(815+key)
+            for size,scale in [(4,1),(16,.56),(64,.34)]:
+                field=patch.normal(size=(size,size))
+                pos=np.arange(n)*size/n
+                ix=pos.astype(int);weight=pos-ix
+                row=field[:,ix]*(1-weight)+field[:,(ix+1)%size]*weight
+                tint=row[ix]*(1-weight[:,None])+row[(ix+1)%size]*weight[:,None]
+                amount={0:6,1:5,16:6,19:19,20:27}.get(key,4)
+                grain[:,:,0]+=tint*amount*scale
+            if key==19:a[:,:,0]+=tint*14
         for m,f in [(32,.35),(8,.39)]:
             grain+=np.repeat(np.repeat(rng.normal(size=(m,m,1)),n//m,axis=0),n//m,axis=1)*noise*f
         rgb=np.clip(a+grain,0,255).astype('uint8')
@@ -59,6 +71,23 @@ def generate(folder):
     for y in range(0,n,32):rect(0,y,n,2,139)
     for x in [30,200,370]:
         rect(x,95,115,417,64);rect(x+8,102,99,390,[51,71,78])
+        for yy in range(108,489):
+            reflection=max(0,1-abs(yy-180)/142)
+            rect(x+10,yy,94,1,np.array([35,48,54])+reflection*np.array([67,72,78]))
+        for j in range(6):
+            rect(x+11+15*j,210+(j%3)*15,15,88,[59+j*2,74+j*2,83+j*2])
+        rect(x+9,301,96,185,[48,58,60])
+        rect(x+9,452,96,35,111)
+        rect(x+10,181,4,270,153)
+        rect(x+56,99,5,392,151);rect(x+6,176,103,6,189)
+        if x==200:
+            rect(x+47,289,4,63,212);rect(x+64,289,4,63,212)
+            rect(x-20,274,12,39,68)
+            for j in range(5):rect(x-18,278+6*j,8,2,193)
+            rect(x+22,200,22,32,[225,220,195])
+        else:
+            for j in range(8):rect(x+11,186+5*j,94,3,155)
+            rect(x+8,371,99,8,139)
         rect(x+56,99,5,407,151);rect(x+6,176,103,6,189)
         rect(x-6,86,127,11,205)
     save(18,4)
