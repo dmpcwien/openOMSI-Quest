@@ -26,3 +26,48 @@ for file in tt.glob('*.ttl'):
 assert runs==sum(len(p['runs']) for p in d['patterns'])
 assert len({(p['line'],p['direction']) for p in d['patterns']})==6
 print('OK',runs,'runs',len(tiles),'tiles',len(ids),'IDs')
+
+# Follow the ordered station links, skipping a shared lane once as in steps_of.
+import math,collections
+from pathlib import Path
+from shapely import LineString,Point
+base=Path('Wien-Sued')
+m=base/'maps/Wien_Sued'
+tt=m/'TTData'
+def read(p):return p.read_text('cp1252')
+paths={};stops={};links={}
+for index,(x,y,file) in enumerate(re.findall(r'\[map\]\n(-?\d+)\n(-?\d+)\n(.*)',read(m/'global.cfg'))):
+ for ob in read(m/file).split('[object]\n')[1:]:
+  a=ob.splitlines();f=a[1].replace('\\','/');oid=int(a[2]);X=int(x)*300+float(a[3]);Y=int(y)*300+float(a[4])
+  if '/Halt_' in f:stops[oid]=(a[10],Point(X,Y))
+  if '/Netz_' not in f:continue
+  for i,s in enumerate(read(base/f).split('[path]\n')[1:]):
+   u,v,z,deg,rad,l,_,_,kind,*_=map(float,s.splitlines()[:12])
+   t=math.radians(deg);assert rad==0
+   paths[oid,i,index]=((X+u,Y+v),(X+u+l*math.sin(t),Y+v+l*math.cos(t)),kind,l)
+for link in read(tt/'StnLinks.cfg').split('[StnLink]\n')[1:]:
+ hdr,*entries=link.split('[StnLink_entry]\n');a,b=map(int,hdr.splitlines()[1:3])
+ keys=[]
+ for e in entries:
+  k=tuple(map(int,e.splitlines()[:3]));keys.append(k)
+  assert paths[k][2]==0 and abs(paths[k][3]-float(e.splitlines()[3]))<.001
+ links[a,b]=keys
+counts=collections.Counter();gaps={};dist={};allsteps=0
+for f in sorted(tt.glob('*.ttp')):
+ ids=list(map(int,re.findall(r'\[station_typ2\]\n(\d+)',read(f))))
+ keys=[]
+ for a,b in zip(ids,ids[1:]):
+  for k in links[a,b]:
+   if not keys or keys[-1]!=k:keys.append(k)
+ allsteps+=len(keys)
+ ds=[math.dist(paths[k][1],paths[l][0]) for k,l in zip(keys,keys[1:])]
+ for k,l,d in zip(keys,keys[1:],ds):
+  if d>.01:gaps[k,l]=round(d,3)
+ route=LineString([p for k in keys for p in paths[k][:2]])
+ for i in ids:dist[i]=max(dist.get(i,0),route.distance(stops[i][1]))
+ print(f.stem,len(keys),round(max(ds),3),round(route.length),round(max(route.distance(stops[i][1]) for i in ids),2))
+for f in tt.glob('*.ttl'):counts[f.stem]=read(f).count('[addtrip]')
+print(counts,allsteps,len(gaps),sorted(gaps.items(),key=lambda x:-x[1])[:6])
+print([(i,stops[i][0],round(v,1)) for i,v in dist.items() if v>6])
+assert not gaps, gaps
+assert len(dist)==len(stops) and max(dist.values())<6

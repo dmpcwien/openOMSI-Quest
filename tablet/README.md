@@ -1,4 +1,4 @@
-# Wien Süd · Kartenentwurf 0.4.0
+# Wien Süd · Kartenentwurf 0.4.1
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 

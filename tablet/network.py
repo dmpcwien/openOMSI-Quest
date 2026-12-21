@@ -81,13 +81,16 @@ def network(d, scenery, obj, uid, write, block, face, cell):
                 events.append((along-9,key))
         refs=[];start=0.
         for at,key in sorted(events):
-            if at<start:continue
+            # Reject sub-minimum signal fragments before emitting the approach.
+            # Otherwise the tail below repeats that approach from its start.
+            if at<start or l-at<.03:continue
+            if at-start<.03:at=start
             base=axes.setdefault(key,angle)
             phase=0 if abs(math.cos(angle-base))>.71 else 1
             q=(a[0]+dx*at,a[1]+dy*at)
-            if at-start>.03:refs.append(path((a[0]+dx*start,a[1]+dy*start),q))
+            if at>start:refs.append(path((a[0]+dx*start,a[1]+dy*start),q))
             end=min(l,at+16)
-            if end-at<.03:continue
+            if l-end<.03:end=l
             refs.append(path(q,(a[0]+dx*end,a[1]+dy*end),0,key,phase))
             start=end
             identity=(key,angle)
@@ -99,7 +102,7 @@ def network(d, scenery, obj, uid, write, block, face, cell):
             for i in range(-5,5):mark(local(i*.85,1.4),local(i*.85,3.8),.42)
             sidewalks.extend([local(-5.1,2.6),local(5.1,2.6)])
             path(local(-5.1,2.6),local(5.1,2.6),1,key,1-phase)
-        if l-start>.03:refs.append(path((a[0]+dx*start,a[1]+dy*start),b))
+        if l-start>=.03:refs.append(path((a[0]+dx*start,a[1]+dy*start),b))
         segments[a,b]=[v for v in refs if v]
         return segments[a,b]
     # The service alignment is a centerline. Move all directions to the right,
