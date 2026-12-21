@@ -1,4 +1,4 @@
-# Wien Süd · Kartenentwurf 0.13.0
+# Wien Süd · Kartenentwurf 0.14.0
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
@@ -16,7 +16,7 @@ Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellenname
 
 Die 71 Anzeigen beziehen ihre beiden nächsten Busse aus den GetArrBus-Funktionen der Simulation. Sie zeigen Linie, Ziel und aufgerundete Minuten. Ohne gemeldete Ankunft bleibt die jeweilige Zeile leer. Die Anzeige braucht die mitgelieferte Schrift WS13 unter Fonts und eine openOMSI-Version mit funktionierenden Szenerieskripten und Ankunftsdaten. Die Anzeigen nutzen keine externen Echtzeitdaten.
 
-Die Aushänge stammen aus dem Kartenfahrplan. Der blau-weiße Bogen, die Sitze und die 70 Glaswände mit Linieninfotafel sind stilisierte Modelle. Am Steig 18 Waldgasse bleibt der Mast freistehend. Positionen und Ausstattung der einzelnen Wartebereiche sind nicht vollständig durch Ortsaufnahmen belegt. Die digitalen Anzeigen wurden als Spielhilfe an allen Steigen angebracht.
+Die Aushänge stammen aus dem Kartenfahrplan. Die klassische Ausführung hat einen hellen Halbkreis mit dunkelblauem Rand, H und runder Liniennummer. Die rote Stele ist an die zweite Bildvorlage angelehnt. Mehrlinienhalte und ausgewählte Knoten erhalten die rote Variante, die übrigen Steige das klassische Schild mit zusätzlicher Anzeige. Die Zuordnung ist eine Modellannahme. Die Haltestellennamen und Linien kommen aus der Karte. Die 70 Glaswände mit Linieninfotafel und die Sitze sind stilisierte Modelle. Am Steig 18 Waldgasse bleibt der Mast freistehend. Positionen und Ausstattung der einzelnen Wartebereiche sind nicht vollständig durch Ortsaufnahmen belegt. Die digitalen Anzeigen wurden als Spielhilfe an allen Steigen angebracht.
 
 ## Änderungen auf 15A, 68A und 68B
 

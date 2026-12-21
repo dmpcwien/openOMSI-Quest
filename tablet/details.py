@@ -46,6 +46,7 @@ def geometry(scenery,write,block,trees,obj,uid):
     marker+=list(box(.69,0,.13,.067,.067,1.05,0))
     marker+=list(box(.69,-.15,.42,.38,.32,.56,3))+list(box(.69,-.15,1.065,.4,.34,.08,3))
     marker+=list(box(.69,-.315,.73,.11,.015,.11,1))
+    marker=[([(x,y+1.45,z) for x,y,z in pts],mat) for pts,mat in marker]
     write(scenery/'Halt.sco','[busstop]\n\n'+block('passengercabin','Warten.cfg')+model('Haltestelle',marker,['.3;.32;.36','1;1;.98','.82;.06;.08','1;.35;.045']))
     write(scenery/'Warten.cfg',''.join(block('passpos',x,y,.11,0,270) for x in [-.32,.42] for y in [-5,-4,-3,-2,-1,1,2,3]))
     import random

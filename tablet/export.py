@@ -129,5 +129,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.13.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.14.0','zip',root)
 print(len(cells),'tiles',len(links),'links')

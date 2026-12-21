@@ -1,20 +1,30 @@
 {init}
-" " (S.$.zeile0)
-" " (S.$.zeile1)
+" " (S.$.linie0)
+" " (S.$.ziel0)
+" " (S.$.zeit0)
+" " (S.$.linie1)
+" " (S.$.ziel1)
+" " (S.$.zeit1)
 {end}
 {frame}
 0 (M.V.GetArrBusLine) $length 0 >
 {if}
-0 (M.V.GetArrBusLine) "  " $+ 0 (M.V.GetArrBusTerminus) $+ "   " $+
-0 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr $+ " min" $+ (S.$.zeile0)
+0 (M.V.GetArrBusLine) (S.$.linie0)
+0 (M.V.GetArrBusTerminus) (S.$.ziel0)
+0 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr (S.$.zeit0)
 {else}
-" " (S.$.zeile0)
+" " (S.$.linie0)
+" " (S.$.ziel0)
+" " (S.$.zeit0)
 {endif}
 1 (M.V.GetArrBusLine) $length 0 >
 {if}
-1 (M.V.GetArrBusLine) "  " $+ 1 (M.V.GetArrBusTerminus) $+ "   " $+
-1 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr $+ " min" $+ (S.$.zeile1)
+1 (M.V.GetArrBusLine) (S.$.linie1)
+1 (M.V.GetArrBusTerminus) (S.$.ziel1)
+1 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr (S.$.zeit1)
 {else}
-" " (S.$.zeile1)
+" " (S.$.linie1)
+" " (S.$.ziel1)
+" " (S.$.zeit1)
 {endif}
 {end}

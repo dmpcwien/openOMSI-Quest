@@ -71,9 +71,9 @@ fn main() {
                 assert!(def.scripts.scripts[0].is_file());
                 assert_eq!(def.scripts.stringvarlists.len(),1);
                 assert!(def.scripts.stringvarlists[0].is_file());
-                assert_eq!(def.model.text_textures.len(),2);
+                assert_eq!(def.model.text_textures.len(),6);
                 let slots: Vec<_>=def.model.meshes.iter().flat_map(|m| &m.materials).filter_map(|m|m.use_text_texture).collect();
-                assert_eq!(slots,vec![0,1]);
+                assert_eq!(slots,vec![0,1,2,3,4,5]);
                 let cabin = omsi_vehicle::PassengerCabin::load(
                     &path
                         .parent()

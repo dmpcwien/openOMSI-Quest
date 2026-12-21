@@ -1,2 +1,6 @@
-zeile0
-zeile1
+linie0
+ziel0
+zeit0
+linie1
+ziel1
+zeit1
