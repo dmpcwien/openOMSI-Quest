@@ -97,11 +97,15 @@ def generate(folder):
     textures[20]='Krone'
     save(20,18)
     del textures[20]
+    import signs
+    signs.generate(folder,textures)
 
 def buildings(d,face):
     from network import features
     from city import xy
     from shapely import Point,LineString,STRtree
+    from collections import Counter
+    counts=Counter();placements=[]
     dates=[];locations=[]
     for f in features('GEBAEUDEINFOOGD'):
         year=f['properties']['BAUJAHR']
@@ -153,6 +157,25 @@ def buildings(d,face):
                 if base>2:ledge(0,l,.21,base-.12,.15,5)
                 if base>2 and j%4==0:
                     ledge(0,l*.96,.58,base-.68,.105,8 if j%3==0 else 7)
+                # Positive horizontal coordinate points right when viewed from the road.
+                if base>2 and dist>6.8 and dist<23:
+                    sign=1 if -ny*dx+nx*dy>0 else -1
+                    def ad(t,w,z,H,k,r):
+                        panel(pt(t-sign*w/2,r),pt(t+sign*w/2,r),z,z+H,k)
+                        counts[k]+=1
+                        placements.append((k,*pt(t,r),nx,ny))
+                    seed=j*31+i*17
+                    if j%4==0:
+                        w=min(l-.55,6.1)
+                        ledge(0,w+.12,.102,base-.68,.57,7)
+                        ad(0,w,base-.65,.51,24+j%3+3*((j//12)%2),.12)
+                    elif seed%5==1 and l>9:
+                        ledge(0,2.4,.09,.48,1.73,7)
+                        for m in range(3):
+                            ad((m-1)*.774,.74,.55,1.59,30+(seed+m)%4,.105)
+                    if seed%9==2 and l>10 and h>8 and (historic or j%3==0 or dist<=7):
+                        ledge(0,7.36,.16,base+.29,1.9,7)
+                        ad(0,7.2,base+.34,1.8,34+(seed//9)%3,.18)
                 if historic:
                     for m in range(1,min(7,floors)):
                         ledge(0,l,.13,base+m*(h-.1-base)/floors,.12,5)
@@ -184,8 +207,12 @@ def buildings(d,face):
                 if s!=t and half>.01:face([(x,y,h),tip(t),tip(s)],4)
         else:
             for t in triangles(poly):face([(x,y,h) for x,y in t],4 if family else 17)
+    print("ads",sorted(counts.items()))
+    from pathlib import Path
+    Path("placements.tsv").write_text("".join("\t".join(map(str,row))+"\n" for row in placements))
     print(dated,'dated parts',balconies,'balconies',ridges,'roof ridges')
 def uv(pts,mat):
+    if mat>=24:return [(0,1),(1,1),(1,0),(0,0)]
     if mat in range(10,16) or mat in (18,21,22,23):
         w=math.dist(pts[0],pts[1]);h=pts[2][2]-pts[0][2]
         u=max(1,round(w/3.3))*.5 if mat<18 else max(1,round(w/9))
