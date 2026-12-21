@@ -83,6 +83,17 @@ for model in (scenery/'model').glob('*.x'):
         assert int(txt.splitlines()[2][:-1])==int(txt.split('MeshTextureCoords {\n')[1].split(';')[0])
 for name in used:
     data=(scenery/'texture'/name).read_bytes()
+    if name.endswith('.png'):
+        assert data[:8]==b'\x89PNG\r\n\x1a\n' and data[25]==6
+        import zlib
+        offset=8
+        while offset<len(data):
+            size=struct.unpack_from('>I',data,offset)[0]
+            end=offset+8+size
+            assert zlib.crc32(data[offset+4:end])==struct.unpack_from('>I',data,end)[0]
+            offset=end+4
+        assert offset==len(data) and data[-8:-4]==b'IEND'
+        continue
     assert data[:2]==b'BM' and struct.unpack_from('<I',data,2)[0]==len(data)
 with (base/'Baukoerper.tsv').open(encoding='utf-8-sig') as file:
     rows=list(csv.DictReader(file,delimiter='\t'))

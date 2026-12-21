@@ -1,0 +1,20 @@
+{init}
+" " (S.$.zeile0)
+" " (S.$.zeile1)
+{end}
+{frame}
+0 (M.V.GetArrBusLine) $length 0 >
+{if}
+0 (M.V.GetArrBusLine) "  " $+ 0 (M.V.GetArrBusTerminus) $+ "   " $+
+0 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr $+ " min" $+ (S.$.zeile0)
+{else}
+" " (S.$.zeile0)
+{endif}
+1 (M.V.GetArrBusLine) $length 0 >
+{if}
+1 (M.V.GetArrBusLine) "  " $+ 1 (M.V.GetArrBusTerminus) $+ "   " $+
+1 (M.V.GetArrBusTimeDiff) 0 max 59.999 + 60 / trunc $IntToStr $+ " min" $+ (S.$.zeile1)
+{else}
+" " (S.$.zeile1)
+{endif}
+{end}

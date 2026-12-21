@@ -40,9 +40,9 @@ def platforms(d,shapes,paving,face):
     return placed
 
 def furnish(placed,paving,face,trees):
-    count=0
+    count=0;sheltered=set()
     buildings=[]
-    for X,Y,a,pad,off in placed.values():
+    for sid,(X,Y,a,pad,off) in placed.items():
         u,v=math.sin(a),math.cos(a)
         def loc(r,t,h):return (X+r*v+t*u,Y-r*u+t*v,h)
         def box(r,t,z,w,l,h,mat):
@@ -53,7 +53,7 @@ def furnish(placed,paving,face,trees):
             face([loc(*c,z+h) for c in corners],mat)
         # Keep the boarding side clear. Shelter posts stand behind the waiting rows.
         if pad.intersects(paving) or len(trees.query(pad.buffer(.8),predicate='intersects')):continue
-        count+=1
+        count+=1;sheltered.add(sid)
         face([(*p,.118) for p in list(pad.exterior.coords)[:-1]],1)
         for t in (-4.65,-1.15):
             box(.84,t,.12,.08,.08,2.38,7)
@@ -80,6 +80,7 @@ def furnish(placed,paving,face,trees):
             box(.73,t,.64,.045,.045,.17,7)
             box(.81,t,.81,.29,.045,.04,7)
     print(count,'shelters')
+    return sheltered
 
 def walks(paving,foot,placed,crossings,path):
     lines=[]

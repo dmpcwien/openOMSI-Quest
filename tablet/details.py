@@ -38,10 +38,6 @@ def geometry(scenery,write,block,trees,obj,uid):
         lamp+=model(channel,[(circle,0)],[c])+block('visible',channel,1)
     write(scenery/'Ampel.sco',lamp)
     marker=list(box(0,0,0,.065,.065,2.9,0))
-    for rad,y,mat in [(.37,-.048,2),(.315,-.057,1)]:
-        marker.append(([(rad*math.sin(j*math.pi/16),y,2.63+rad*math.cos(j*math.pi/16)) for j in range(32)],mat))
-    for x in [-.12,.12]:marker+=list(box(x,-.069,2.45,.065,.014,.36,2))
-    marker+=list(box(0,-.069,2.605,.26,.014,.055,2))
     marker+=list(box(0,0,1.04,.46,.085,.67,0))+list(box(0,-.046,1.06,.424,.012,.63,1))
     marker+=list(box(0,-.055,1.605,.41,.01,.068,2))
     for row in range(14):

@@ -39,6 +39,8 @@ from gardens import enhance
 enhance(d,trees,face,features)
 geometry(scenery,write,block,trees,obj,uid)
 boards(d,scenery,write,block)
+from station import generate as station_assets
+station_assets(root,d,d['sheltered'])
 extra=operations(d,root,maps,write,block)
 for layer,h,mat in [('road',.045,0),('walk',.11,1)]:
     for t in d[layer]:face([(x,y,h) for x,y in t],mat)
@@ -127,5 +129,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.12.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.13.0','zip',root)
 print(len(cells),'tiles',len(links),'links')

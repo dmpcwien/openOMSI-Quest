@@ -121,7 +121,7 @@ def network(d, scenery, obj, uid, write, block, face, cell):
     placed=platforms(d,shapes,paving,face)
     obstacles=STRtree([Polygon(r) for h,r in d['houses']]+[Point(x,y) for x,y,h in trees])
     streets(d,trunk,paving,pavement,placed,trees,signals,features,obj,uid,face)
-    furnish(placed,paving,face,obstacles)
+    d['sheltered']=furnish(placed,paving,face,obstacles)
     for sid,(X,Y,a,pad,off) in placed.items():
         d['stops'][sid][1:]=[X,Y]
     headings={s:v[2] for s,v in placed.items()}
