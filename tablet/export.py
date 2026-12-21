@@ -32,10 +32,13 @@ def face(points,mat):
 from network import network
 from details import geometry,operations,boards
 routes,headings,trees=network(d,scenery,obj,uid,write,block,face,cell)
+from crossings import paint
+from network import features
+paint(d,mesh,face,features)
 geometry(scenery,write,block,trees,obj,uid)
 boards(d,scenery,write,block)
 extra=operations(d,root,maps,write,block)
-for layer,h,mat in [('road',.0.6.0),('walk',.11,1)]:
+for layer,h,mat in [('road',.045,0),('walk',.11,1)]:
     for t in d[layer]:face([(x,y,h) for x,y in t],mat)
 from materials import buildings,uv,generate,textures
 generate(scenery/'texture')
@@ -120,5 +123,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.6.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.7.0','zip',root)
 print(len(cells),'tiles',len(links),'links')

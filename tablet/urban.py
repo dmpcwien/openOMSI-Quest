@@ -48,6 +48,9 @@ def streets(d,trunk,paving,pavement,placed,trees,signals,features,obj,uid,face):
             for t in triangles(poly):face([(x,y,h) for x,y in t],mat)
     forbidden=STRtree(lots+[Point(x,y).buffer(.48) for x,y,h in trees]+[Point(x,y).buffer(10) for x,y,*_ in placed.values()]+[c.buffer(10) for c,n in signals.values()])
     count=0; cars=[]
+    # Preserve the bus swept width while allowing parking at the outer edge.
+    lanes=paving.buffer(-1.0)
+    prepare(lanes)
     for poly in park:
         if poly.area<9 or poly.distance(trunk)>33:continue
         r=list(poly.minimum_rotated_rectangle.exterior.coords)
@@ -55,11 +58,11 @@ def streets(d,trunk,paving,pavement,placed,trees,signals,features,obj,uid,face):
         l=math.dist(a,b);u,v=(b[0]-a[0])/l,(b[1]-a[1])/l
         c=poly.centroid
         for j in range(int(l/5.15)):
-            if rng.random()<.25:continue
+            if rng.random()<.13:continue
             t=(j+.5-int(l/5.15)/2)*5.15
             x,y=c.x+t*u,c.y+t*v
             p=Polygon([(x+r*v+s*u,y-r*u+s*v) for r,s in [(-.93,-2.25),(.93,-2.25),(.93,2.25),(-.93,2.25)]])
-            if not poly.contains(Point(x,y)) or p.intersects(paving) or len(forbidden.query(p,predicate='intersects')):continue
+            if not poly.contains(Point(x,y)) or lanes.intersects(p) or len(forbidden.query(p,predicate='intersects')):continue
             if any(math.hypot(x-X,y-Y)<4.6 for X,Y in cars):continue
             obj(x,y,'Wien_Sued\\Pkw%d.sco'%rng.randrange(6),uid(),[],math.degrees(math.atan2(u,v))+rng.choice([0,180]))
             count+=1;cars.append((x,y))
