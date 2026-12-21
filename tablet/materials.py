@@ -71,12 +71,31 @@ def generate(folder):
     del textures[20]
 
 def buildings(d,face):
+    from network import features
+    from city import xy
+    from shapely import Point,LineString,STRtree
+    dates=[];locations=[]
+    for f in features('GEBAEUDEINFOOGD'):
+        year=f['properties']['BAUJAHR']
+        if year and str(year).isdigit() and 1200<int(year)<2030:
+            locations.append(Point(xy(*f['geometry']['coordinates'][:2])))
+            dates.append(int(year))
+    index=STRtree(locations)
+    roads=STRtree([LineString([q[:2] for q in s]) for s in d['shapes'].values()])
+    dated=balconies=ridges=0
+    def panel(a,b,z,H,k):
+        face([(*a,z),(*b,z),(*b,H),(*a,H)],k)
     for j,(h,ring) in enumerate(d['houses']):
         holes=d["interiors"].get(j,[])
         poly=Polygon(ring,holes)
         if not poly.is_valid:continue
+        exterior=ring
+        years=[dates[i] for i in index.query(poly,predicate="contains")]
+        dated+=bool(years)
+        historic=bool(years) and min(years)<1946
         family=poly.area<240 and h<10.5
         col=10+((j*7)%4 if family else j%6)
+        if historic:col=10+j%2
         for ring in [ring]+holes:
             for i,(x,y) in enumerate(ring):
                 u,v=ring[i-1];l=math.hypot(u-x,v-y)
@@ -85,11 +104,57 @@ def buildings(d,face):
                 wall(0,base,18 if base>2 else 3)
                 wall(base,h-.1,col if l>2 else 2)
                 wall(h-.1,h,7)
+                if l<6 or h<5 or ring is not exterior:continue
+                mid=Point((x+u)/2,(y+v)/2)
+                road=roads.geometries[roads.nearest(mid)]
+                dist=road.distance(mid)
+                if not 5.7<dist<31:continue
+                dx,dy=(u-x)/l,(v-y)/l
+                nx,ny=dy,-dx
+                if poly.contains(Point(mid.x+nx*.08,mid.y+ny*.08)):nx,ny=-nx,-ny
+                foot=road.interpolate(road.project(mid))
+                if (foot.x-mid.x)*nx+(foot.y-mid.y)*ny<.42*dist:continue
+                def pt(t,r):return (mid.x+t*dx+r*nx,mid.y+t*dy+r*ny)
+                def ledge(t,w,r,z,height,k):
+                    a,b,c,e=pt(t-w/2,0),pt(t+w/2,0),pt(t+w/2,r),pt(t-w/2,r)
+                    panel(c,e,z,z+height,k)
+                    panel(a,e,z,z+height,k);panel(b,c,z,z+height,k)
+                    for H in (z,z+height):face([(*q,H) for q in (a,b,c,e)],k)
+                ledge(0,l,.24,h-.21,.19,3)
+                floors=max(1,round((h-.1-base)/3.15))
+                if base>2:ledge(0,l,.21,base-.12,.15,5)
+                if historic:
+                    for m in range(1,min(7,floors)):
+                        ledge(0,l,.13,base+m*(h-.1-base)/floors,.12,5)
+                elif l>10 and h>8 and dist>7 and j%3!=0:
+                    bays=max(1,round(l/3.3))
+                    for bay in range(1,bays,4):
+                        t=((bay+.5)/bays-.5)*l
+                        for m in range(0,min(8,floors)):
+                            z=base+m*(h-.1-base)/floors
+                            if z<2.8:continue
+                            balconies+=1
+                            ledge(t,2.95,1.04,z,.16,3)
+                            for a,b in [(pt(t-1.42,0),pt(t-1.42,1)),(pt(t+1.42,0),pt(t+1.42,1)),(pt(t-1.42,1),pt(t+1.42,1))]:
+                                panel(a,b,z+.16,z+.89,6);panel(a,b,z+.89,z+.99,7)
         if family and not holes and poly.contains(poly.centroid) and poly.area>.92*poly.convex_hull.area:
-            for i,(x,y) in enumerate(ring):
-                face([(x,y,h),(*ring[i-1],h),(poly.centroid.x,poly.centroid.y,h+min(2,poly.area**.5*.15))],4)
+            r=list(poly.minimum_rotated_rectangle.exterior.coords)
+            a,b=max(zip(r,r[1:]),key=lambda ab:math.dist(*ab))
+            L=math.dist(a,b);width=poly.area/L
+            dx,dy=(b[0]-a[0])/L,(b[1]-a[1])/L
+            half=max(0,(L-width)*.40)
+            cx,cy=poly.centroid.coords[0]
+            def tip(sign):return (cx+sign*dx*half,cy+sign*dy*half,h+min(2.6,width*.29))
+            if half>.35:ridges+=1
+            for i,(x,y) in enumerate(exterior):
+                u,v=exterior[i-1]
+                def end(x,y):return 1 if (x-cx)*dx+(y-cy)*dy>=0 else -1
+                s,t=end(x,y),end(u,v)
+                face([(x,y,h),(u,v,h),tip(t)],4)
+                if s!=t and half>.01:face([(x,y,h),tip(t),tip(s)],4)
         else:
             for t in triangles(poly):face([(x,y,h) for x,y in t],4 if family else 17)
+    print(dated,'dated parts',balconies,'balconies',ridges,'roof ridges')
 def uv(pts,mat):
     if mat in range(10,16) or mat==18:
         w=math.dist(pts[0],pts[1]);h=pts[2][2]-pts[0][2]
