@@ -1,16 +1,20 @@
-# Wien Süd · Kartenentwurf 0.2.0
+# Wien Süd · Kartenentwurf 0.4.0
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
 ## Einrichten
 
-1. In einer separaten Testinstallation die Ordner maps, Sceneryobjects, HOFs und Vehicles aus dem ZIP ins OMSI-Inhaltsverzeichnis übernehmen. Bei einer früheren Ausgabe die beiden alten Wien_Sued-Ordner in maps und Sceneryobjects vorher separat sichern und aus dem Suchpfad nehmen.
+1. In openOMSI für Android unter Setup den vollständigen eigenen OMSI-2-Ordner einrichten. Eine ältere Wien-Süd-Ausgabe deaktivieren. Unter Mods die ZIP-Datei als Archiv auswählen. Alternativ die ZIP unverändert in den Inhaltsordner unter Archives legen und openOMSI neu starten. Der übliche Pfad ist openOMSI/Archives im internen Speicher.
 2. In openOMSI die Karte Wien Süd und einen eigenen Bus mit der Hofdatei Wien_Sued wählen. Im Fahrplan stehen 15A, 68A und 68B. Die Datei Linien.tsv nennt Start, Ziel und IBIS-Codes. Als erste Testfahrt eignet sich der 68A ab Reumannplatz um 05:11 Uhr.
 3. Für Verkehr und Fahrgäste werden installierte Figuren und Fahrzeuge benötigt. Die Datei maps/Wien_Sued/ailists.cfg verweist auf Golf II, T3 und MAN D92 als Ersatzfahrzeuge. Diese Modelle sind nicht enthalten. Bei anderen Fahrzeugen die Pfade in der Testkopie anpassen.
 
 ## Originalansagen
 
 Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellennamen für 71 Haltepunkte. Die Liste Vehicles/Announcements/Wien_Sued/Zuordnung.tsv zeigt die vorgesehenen WAV-Namen. Mit Python 3 kann im entpackten Verzeichnis vor der Installation der Befehl `python Ansagen.py "Pfad zum Aufnahmeordner"` passende eigene WAV-Aufnahmen kopieren. Der Import überspringt mehrdeutige Namen und überschreibt keine vorhandenen Aufnahmen. Das verwendete Fahrzeug muss die Ansagen unterstützen. Abweichende IBIS-Skripte, Endstellen- und Umsteigevarianten erfordern eine Anpassung. Bei Enkplatz/Grillgasse ist im Dateinamen ein Unterstrich vorgesehen.
+
+## Haltestellen und Gehwege
+
+Die 71 Schilder stehen rechts der modellierten Fahrtrichtung. Ihre Positionen werden aus lokalen Projektionen auf den Linienverlauf ermittelt. Auf 70 freien Flächen stehen modellierte Wartehäuschen mit Sitzbank. Die Standorte und die Ausstattung sind Annäherungen. Die Fußwege haben Anschlüsse an den Haltepunkten und an beiden Enden der 132 modellierten Übergänge. Das garantiert noch keine störungsfreie Wegfindung im Spiel.
 
 ## Umfang und Grenzen
 

@@ -97,6 +97,7 @@ def network(d, scenery, obj, uid, write, block, face, cell):
             lamps.append((key,*local(3.15,1),phase,math.degrees(angle)))
             mark(local(-1.5,0),local(1.5,0),.28)
             for i in range(-5,5):mark(local(i*.85,1.4),local(i*.85,3.8),.42)
+            sidewalks.extend([local(-5.1,2.6),local(5.1,2.6)])
             path(local(-5.1,2.6),local(5.1,2.6),1,key,1-phase)
         if l-start>.03:refs.append(path((a[0]+dx*start,a[1]+dy*start),b))
         segments[a,b]=[v for v in refs if v]
@@ -110,15 +111,19 @@ def network(d, scenery, obj, uid, write, block, face, cell):
             l=max(.1,math.dist(a,b))
             out.append((round(x+dist*(b[1]-a[1])/l,3),round(y-dist*(b[0]-a[0])/l,3)))
         return out
-    headings={}
+    from platforms import platforms,walks,furnish
+    from shapely import STRtree,Polygon
+    placed=platforms(d,shapes,paving,face)
+    obstacles=STRtree([Polygon(r) for h,r in d['houses']]+[Point(x,y) for x,y,h in trees])
+    furnish(placed,paving,face,obstacles)
+    for sid,(X,Y,a,pad,off) in placed.items():
+        d['stops'][sid][1:]=[X,Y]
+    headings={s:v[2] for s,v in placed.items()}
     for p in d['patterns']:
         k=p['shape'];raw=d['shapes'][k];g=shapes[k]
         if k not in route_paths:
             pts=shifted(list(g.coords),1.55)
             route_paths[k]=[(s[2],t[2],vehicle(a,b)) for s,t,a,b in zip(raw,raw[1:],pts,pts[1:])]
-        for sid,m in zip(p['ids'],p['dist']):
-            a=g.interpolate(max(0,m-4));b=g.interpolate(min(g.length,m+4))
-            headings.setdefault(sid,math.atan2(b.x-a.x,b.y-a.y))
     # Keep transverse roads through the junction and remove parallel duplicates.
     mask=trunk.buffer(4.1,quad_segs=2)
     for g in roads:
@@ -137,11 +142,7 @@ def network(d, scenery, obj, uid, write, block, face, cell):
             marked.add(token)
             mark(pt.coords[0],shape.interpolate(m+3).coords[0],.13)
     # Derive the pedestrian network from the actual pavement outline.
-    for ring in get_parts(paving.buffer(.9,quad_segs=2).boundary):
-        pts=list(ring.simplify(.55).coords)
-        for a,b in zip(pts,pts[1:]):path(a,b,1)
-    for g in foot:
-        for a,b in zip(g.coords,list(g.coords)[1:]):path(a,b,1)
+    walks(paving,foot,placed,sidewalks,path)
     listing=[]
     for key,(oid,x,y,paths) in groups.items():
         name=f'Netz_{oid}.sco';data=''

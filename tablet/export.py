@@ -54,7 +54,7 @@ for h,ring in d['houses']:
     poly=Polygon(ring)
     if poly.is_valid:
         for t in triangles(poly):face([(x,y,h) for x,y in t],4)
-colors=['0.27;0.29;0.31','0.68;0.67;0.63','0.89;0.82;0.70','0.72;0.72;0.68','0.46;0.31;0.25','0.94;0.94;0.87','0.28;0.39;0.48']
+colors=['0.27;0.29;0.31','0.68;0.67;0.63','0.89;0.82;0.70','0.72;0.72;0.68','0.46;0.31;0.25','0.94;0.94;0.87','0.28;0.39;0.48','0.18;0.23;0.26','0.79;0.04;0.08','0.64;0.41;0.23']
 for (tx,ty),faces in mesh.items():
     verts=[];indices=[];materials=[]
     for pts,mat in faces:
@@ -66,7 +66,7 @@ for (tx,ty),faces in mesh.items():
                 materials.append(str(mat))
     assert len(verts)<65535,(tx,ty,len(verts))
     def seq(v):return str(len(v))+';\n'+',\n'.join(v)+';\n'
-    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshMaterialList {\n7;\n'+seq(materials)
+    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshMaterialList {\n10;\n'+seq(materials)
     for col in colors:model+='Material { '+col+';1.0;; 1.0; 0;0;0;; 0;0;0;; }\n'
     name=f'Wien_{tx}_{ty}'
     write(scenery/'model'/(name+'.x'),model+'}\n}\n')
@@ -77,7 +77,7 @@ groups=collections.Counter()
 for sid,(n,x,y) in d['stops'].items():
     a=headings[sid]
     high=n in ['Reumannplatz','Altes Landgut','Oberlaa','Enkplatz/Grillgasse','Meidling, Schedifkaplatz']
-    obj(x+4.85*math.cos(a),y-4.85*math.sin(a),f'Wien_Sued\\Halt_{ids[sid]}.sco',ids[sid],[n,16 if high else 7,3 if high else 1,14 if high else 4,0,0,0],math.degrees(a))
+    obj(x,y,f'Wien_Sued\\Halt_{ids[sid]}.sco',ids[sid],[n,16 if high else 7,3 if high else 1,14 if high else 4,0,0,0],math.degrees(a))
     stops+=block('busstop',n,groups[n],ids[sid],0,0,0)
     groups[n]+=1
 write(tt/'Busstops.cfg',stops)
@@ -86,7 +86,8 @@ for j,p in enumerate(d['patterns']):
     line=p['line'];name=f'{line}_{j:02d}'
     s=d['shapes'][p['shape']]
     x,y,_=s[0];u,v,_=s[1]
-    starts.setdefault(p['ids'][0],(x,y,math.atan2(u-x,v-y)))
+    a=math.atan2(u-x,v-y)
+    starts.setdefault(p['ids'][0],(x+1.55*math.cos(a),y-1.55*math.sin(a),a))
     trip=block('trip',name,p['head'].removeprefix('Wien '),line)
     for i,sid in enumerate(p['ids']):
         trip+=block('station_typ2',ids[sid])
@@ -125,5 +126,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.2.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.4.0','zip',root)
 print(len(cells),'tiles',len(links),'links')
