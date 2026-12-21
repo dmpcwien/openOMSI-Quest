@@ -71,3 +71,20 @@ print(counts,allsteps,len(gaps),sorted(gaps.items(),key=lambda x:-x[1])[:6])
 print([(i,stops[i][0],round(v,1)) for i,v in dist.items() if v>6])
 assert not gaps, gaps
 assert len(dist)==len(stops) and max(dist.values())<6
+
+# Cross-check exported materials and city model heights.
+import csv,struct
+scenery=base/'Sceneryobjects/Wien_Sued'
+used=set()
+for model in (scenery/'model').glob('*.x'):
+    txt=read(model)
+    used.update(re.findall(r'TextureFilename\s*\{\s*"([^"]+)"',txt))
+    if model.stem.startswith('Wien_'):
+        assert int(txt.splitlines()[2][:-1])==int(txt.split('MeshTextureCoords {\n')[1].split(';')[0])
+for name in used:
+    data=(scenery/'texture'/name).read_bytes()
+    assert data[:2]==b'BM' and struct.unpack_from('<I',data,2)[0]==len(data)
+with (base/'Baukoerper.tsv').open(encoding='utf-8-sig') as file:
+    rows=list(csv.DictReader(file,delimiter='\t'))
+    assert len(rows)>0 and all(abs(float(r['O_KOTE'])-float(r['HOEHE_DGM'])-float(r['Modellhoehe_m']))<.01 for r in rows)
+print(len(rows),'building heights checked,',len(used),'textures checked')

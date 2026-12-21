@@ -37,27 +37,16 @@ boards(d,scenery,write,block)
 extra=operations(d,root,maps,write,block)
 for layer,h,mat in [('road',.045,0),('walk',.11,1)]:
     for t in d[layer]:face([(x,y,h) for x,y in t],mat)
-for h,ring in d['houses']:
-    for i,(x,y) in enumerate(ring):
-        u,v=ring[i-1]
-        face([(x,y,0),(u,v,0),(u,v,h),(x,y,h)],2+i%2)
-        length=math.hypot(u-x,v-y)
-        if length>3.1:
-            count=min(32,int(length/3.1))
-            for j in range(count):
-                def corner(off,z):
-                    t=(j+.5)/count+off/length
-                    return (x+t*(u-x)+.03*(v-y)/length,y+t*(v-y)-.03*(u-x)/length,z)
-                for floor in range(round(h/3.2)):
-                    z=floor*3.2+1
-                    face([corner(-.75,z),corner(.75,z),corner(.75,z+1.5),corner(-.75,z+1.5)],6)
-    poly=Polygon(ring)
-    if poly.is_valid:
-        for t in triangles(poly):face([(x,y,h) for x,y in t],4)
+from materials import buildings,uv,generate,textures
+generate(scenery/'texture')
+buildings(d,face)
 colors=['0.27;0.29;0.31','0.68;0.67;0.63','0.89;0.82;0.70','0.72;0.72;0.68','0.46;0.31;0.25','0.94;0.94;0.87','0.28;0.39;0.48','0.18;0.23;0.26','0.79;0.04;0.08','0.64;0.41;0.23']
+colors+=['1;1;1']*10
 for (tx,ty),faces in mesh.items():
+    coords=[]
     verts=[];indices=[];materials=[]
     for pts,mat in faces:
+        coords.extend(f"{u:.5f};{v:.5f};" for u,v in uv(pts,mat))
         a=len(verts)
         verts.extend(f'{x-300*tx:.3f};{z:.3f};{y-300*ty:.3f};' for x,y,z in pts)
         for k in range(2,len(pts)):
@@ -66,8 +55,13 @@ for (tx,ty),faces in mesh.items():
                 materials.append(str(mat))
     assert len(verts)<65535,(tx,ty,len(verts))
     def seq(v):return str(len(v))+';\n'+',\n'.join(v)+';\n'
-    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshMaterialList {\n10;\n'+seq(materials)
-    for col in colors:model+='Material { '+col+';1.0;; 1.0; 0;0;0;; 0;0;0;; }\n'
+    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshTextureCoords {\n'+seq(coords)+'}\nMeshMaterialList {\n20;\n'+seq(materials)
+    for i,col in enumerate(colors):
+        tex=''
+        if i in textures:
+            col='1;1;1'
+            tex=' TextureFilename { "'+textures[i]+'.bmp"; }'
+        model+='Material { '+col+';1.0;; 1.0; 0;0;0;; 0;0;0;;'+tex+' }\n'
     name=f'Wien_{tx}_{ty}'
     write(scenery/'model'/(name+'.x'),model+'}\n}\n')
     write(scenery/(name+'.sco'),block('friendlyname',name)+block('mesh',name+'.x'))
@@ -126,5 +120,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.4.1','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.5.0','zip',root)
 print(len(cells),'tiles',len(links),'links')

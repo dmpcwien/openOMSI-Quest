@@ -1,4 +1,4 @@
-# Wien Süd · Kartenentwurf 0.4.1
+# Wien Süd · Kartenentwurf 0.5.0
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
@@ -12,20 +12,28 @@ Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eige
 
 Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellennamen für 71 Haltepunkte. Die Liste Vehicles/Announcements/Wien_Sued/Zuordnung.tsv zeigt die vorgesehenen WAV-Namen. Mit Python 3 kann im entpackten Verzeichnis vor der Installation der Befehl `python Ansagen.py "Pfad zum Aufnahmeordner"` passende eigene WAV-Aufnahmen kopieren. Der Import überspringt mehrdeutige Namen und überschreibt keine vorhandenen Aufnahmen. Das verwendete Fahrzeug muss die Ansagen unterstützen. Abweichende IBIS-Skripte, Endstellen- und Umsteigevarianten erfordern eine Anpassung. Bei Enkplatz/Grillgasse ist im Dateinamen ein Unterstrich vorgesehen.
 
+## Wiener 3D-Stadtmodell
+
+Datenquelle: Stadt Wien - data.wien.gv.at
+
+[Baukörpermodell LOD 1.4](https://www.wien.gv.at/stadtplanung/baukoerpermodell-produktinformation). Der Export nutzt die Gebäudeumrisse, Innenringe und Höhen der einzelnen Baukörper im Umkreis von 115 m um die Fahrwege. Gefiltert wurden Teile unter 8 m², Höhen unter 1,4 m und ungültige Daten. Die Tabelle Baukoerper.tsv enthält für jeden übernommenen Teil die Kennung und seine Höhe über dem lokalen Boden (O_KOTE abzüglich HOEHE_DGM). Die Karte ist weiterhin eben. Für die Darstellung wurden Konturen vereinfacht, Fenster, Fassaden und kleine geneigte Dächer modelliert. Es sind keine fototexturierten Fassaden oder Dachflächen aus dem separaten Modell LOD 2.1 enthalten.
+
+Die Verkehrsflächen der Stadt ergänzen die modellierten Fahrbahnen. Abgestellte Autos erscheinen auf ausgewählten Parkflächen. Ihre Belegung und die Straßenleuchten sind modelliert. Abweichungen zwischen dem Fahrweg und den tatsächlichen Bordsteinen können sichtbar sein.
+
 ## Haltestellen und Gehwege
 
 Die 71 Schilder stehen rechts der modellierten Fahrtrichtung. Ihre Positionen werden aus lokalen Projektionen auf den Linienverlauf ermittelt. Auf 70 freien Flächen stehen modellierte Wartehäuschen mit Sitzbank. Die Standorte und die Ausstattung sind Annäherungen. Die Fußwege haben Anschlüsse an den Haltepunkten und an beiden Enden der 132 modellierten Übergänge. Das garantiert noch keine störungsfreie Wegfindung im Spiel.
 
 ## Umfang und Grenzen
 
-Der Betriebstag vom 21.12.2026 wiederholt sich täglich. Jede Fahrt ist als einzelner Kurs angelegt. Linienführungen, Baumstandorte, Gebäudeumrisse und Kreuzungsstandorte stammen aus Geodaten. Die 72-Sekunden-Programme, Verkehrsdichten, Einsteigerzahlen, Höhen, Fahrstreifen, Haltestellenpositionen am Fahrbahnrand und Fassaden sind modelliert. Flaches Gelände, vereinfachte Kreuzungen, keine vollständigen Abbiegeverbote oder Einbahnregelungen. Die Straßen abseits der Linien enden nach einem schmalen Umgebungsausschnitt. Im Fahrbetrieb sind insbesondere Querstraßen, Anschluss der Gehwege, Haltestellenabstände, mögliche Kollisionen und Busanzeigen zu prüfen.
+Der Betriebstag vom 21.12.2026 wiederholt sich täglich. Jede Fahrt ist als einzelner Kurs angelegt. Linienführungen, Baumstandorte, Gebäudeumrisse und Kreuzungsstandorte stammen aus Geodaten. Die 72-Sekunden-Programme, Verkehrsdichten, Einsteigerzahlen, Fahrstreifen, Haltestellenpositionen am Fahrbahnrand und Fassaden sind modelliert. Flaches Gelände, vereinfachte Kreuzungen, keine vollständigen Abbiegeverbote oder Einbahnregelungen. Die Straßen abseits der Linien enden nach einem schmalen Umgebungsausschnitt. Im Fahrbetrieb sind insbesondere Querstraßen, Anschluss der Gehwege, Haltestellenabstände, mögliche Kollisionen und Busanzeigen zu prüfen.
 
 Die OpenOMSI-Parser haben Fahrpläne, HOF, Gelände, Objekte und Modelle gelesen. Geprüft wurden Verweise auf die Fahrwege, Warteplätze sowie zwei Zyklen der Ampelsteuerung. Eine Fahrt in der vollständigen Engine und ein Test auf einem Android-Gerät stehen aus.
 
 ## Daten und Bearbeitung
 
-Stadt Wien – Wiener Linien, [GTFS-Fahrplan](https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip). Stadt Wien – [Geodaten](https://data.wien.gv.at/daten/geo) aus FMZKGEBOGD, STRASSENGRAPHOGD, AMPELOGD, AKUSTISCHEAMPELOGD und BAUMKATOGD. Auswahl, lokale Umprojektion, Vereinfachung und Umwandlung in 3D-Modelle und Fahrwege. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Stadt Wien – Wiener Linien, [GTFS-Fahrplan](https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip). Stadt Wien – [Geodaten](https://data.wien.gv.at/daten/geo) aus FMZKBKMOGD, FMZKVERKEHR1OGD, FMZKVERKEHR2OGD, FMZKGEBOGD, STRASSENGRAPHOGD, AMPELOGD, AKUSTISCHEAMPELOGD und BAUMKATOGD. Auswahl, lokale Umprojektion, Vereinfachung und Umwandlung in 3D-Modelle und Fahrwege. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Neubau aus dem Zweig tablet-wien
 
-Python ab 3.11, Shapely ab 2.1 mit GEOS ab 3.10, ImageMagick mit convert und DejaVu Sans Bold. In einem leeren Arbeitsordner nacheinander feed.py mit GTFS-ZIP-Pfad und Datum YYYYMMDD, city.py, export.py und test_map.py aus dem Verzeichnis tablet ausführen. Die Skripte laden fehlende Daten nach. Für einen aktuellen Feed ein enthaltenes Datum wählen. Für die native Prüfung im Repository `cargo run --manifest-path tablet/Cargo.toml -- /Pfad/zu/Wien-Sued` verwenden. Die Android-Vorschau ist ein älterer, separater Versuch und wird für den Kartenbau nicht gebraucht.
+Python ab 3.11, NumPy, Shapely ab 2.1 mit GEOS ab 3.10, ImageMagick mit convert und DejaVu Sans Bold. In einem leeren Arbeitsordner nacheinander feed.py mit GTFS-ZIP-Pfad und Datum YYYYMMDD, city.py, export.py und test_map.py aus dem Verzeichnis tablet ausführen. Die Skripte laden fehlende Daten nach. Für einen aktuellen Feed ein enthaltenes Datum wählen. Für die native Prüfung im Repository `cargo run --manifest-path tablet/Cargo.toml -- /Pfad/zu/Wien-Sued` verwenden. Die Android-Vorschau ist ein älterer, separater Versuch und wird für den Kartenbau nicht gebraucht.
