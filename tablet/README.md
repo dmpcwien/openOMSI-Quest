@@ -1,4 +1,4 @@
-# Wien Süd · Kartenentwurf 0.9.0
+# Wien Süd · Kartenentwurf 0.10.0
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
@@ -12,9 +12,9 @@ Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eige
 
 Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellennamen für 71 Haltepunkte. Die Liste Vehicles/Announcements/Wien_Sued/Zuordnung.tsv zeigt die vorgesehenen WAV-Namen. Mit Python 3 kann im entpackten Verzeichnis vor der Installation der Befehl `python Ansagen.py "Pfad zum Aufnahmeordner"` passende eigene WAV-Aufnahmen kopieren. Der Import überspringt mehrdeutige Namen und überschreibt keine vorhandenen Aufnahmen. Das verwendete Fahrzeug muss die Ansagen unterstützen. Abweichende IBIS-Skripte, Endstellen- und Umsteigevarianten erfordern eine Anpassung. Bei Enkplatz/Grillgasse ist im Dateinamen ein Unterstrich vorgesehen.
 
-## Geschäftsfronten und Plakate
+## Laaer-Berg-Straße bei der Absbergbrücke
 
-Sechs Geschäftsschilder, vier Kulturplakate und drei Banner sind eigene fiktive Entwürfe. Positionen und Geschäftsarten sind geschätzt. Die Tafeln gehören zum Fassadenmodell und haben keine eigene Kollision. Zum Neuerstellen der Texturen aus dem Quellcode wird ImageMagick mit convert und DejaVu Sans Bold benötigt.
+Nachbau der Lidl-Front anhand der Wiener Baukörper 4005404088 und 4007597611, der 68A-Fahrt um 11:30 und eines Sichtvergleichs mit Street View vom September 2026. Eingang, Schilder, Vorplatz und Materialfarben sind angenähert. Keine Google-Bilder enthalten. Die erfundenen Werbetafeln aus 0.9.0 entfallen auf der ganzen Karte. Andere Auslagen und Häuser sind weiterhin überwiegend generisch. Texturerstellung mit ImageMagick convert und DejaVu Sans Bold.
 
 ## Grünflächen, Inseln und Erdgeschoße
 

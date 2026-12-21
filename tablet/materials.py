@@ -101,6 +101,7 @@ def generate(folder):
     signs.generate(folder,textures)
 
 def buildings(d,face):
+    import signs
     from network import features
     from city import xy
     from shapely import Point,LineString,STRtree
@@ -122,6 +123,7 @@ def buildings(d,face):
         poly=Polygon(ring,holes)
         if not poly.is_valid:continue
         exterior=ring
+        if signs.market(poly,h,ring,face):continue
         years=[dates[i] for i in index.query(poly,predicate="contains")]
         dated+=bool(years)
         historic=bool(years) and min(years)<1946
@@ -157,25 +159,6 @@ def buildings(d,face):
                 if base>2:ledge(0,l,.21,base-.12,.15,5)
                 if base>2 and j%4==0:
                     ledge(0,l*.96,.58,base-.68,.105,8 if j%3==0 else 7)
-                # Positive horizontal coordinate points right when viewed from the road.
-                if base>2 and dist>6.8 and dist<23:
-                    sign=1 if -ny*dx+nx*dy>0 else -1
-                    def ad(t,w,z,H,k,r):
-                        panel(pt(t-sign*w/2,r),pt(t+sign*w/2,r),z,z+H,k)
-                        counts[k]+=1
-                        placements.append((k,*pt(t,r),nx,ny))
-                    seed=j*31+i*17
-                    if j%4==0:
-                        w=min(l-.55,6.1)
-                        ledge(0,w+.12,.102,base-.68,.57,7)
-                        ad(0,w,base-.65,.51,24+j%3+3*((j//12)%2),.12)
-                    elif seed%5==1 and l>9:
-                        ledge(0,2.4,.09,.48,1.73,7)
-                        for m in range(3):
-                            ad((m-1)*.774,.74,.55,1.59,30+(seed+m)%4,.105)
-                    if seed%9==2 and l>10 and h>8 and (historic or j%3==0 or dist<=7):
-                        ledge(0,7.36,.16,base+.29,1.9,7)
-                        ad(0,7.2,base+.34,1.8,34+(seed//9)%3,.18)
                 if historic:
                     for m in range(1,min(7,floors)):
                         ledge(0,l,.13,base+m*(h-.1-base)/floors,.12,5)
