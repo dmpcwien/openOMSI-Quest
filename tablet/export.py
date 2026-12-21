@@ -127,7 +127,9 @@ for (tx,ty),content in sorted(cells.items()):
     write(maps/name,block('version',14)+''.join(content))
     (maps/(name+'.terrain')).write_bytes(struct.pack('<I',60)+bytes(61*61*4))
 write(maps/'global.cfg',cfg)
+from streetscape import add
+add(root,d)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.15.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.16.0','zip',root)
 print(len(cells),'tiles',len(links),'links')
