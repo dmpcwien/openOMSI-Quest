@@ -68,7 +68,7 @@ def generate(root,d,sheltered):
     def post(num,name,lines,classic):
         faces.clear()
         mats=['.74;.045;.1','.075;.085;.105']+[f'LED{i}.bmp' for i in range(6)]+['WienBus.bmp','WienH.bmp','WienMast.bmp','Kopf.bmp',f'Tafel_{num}.bmp','.09;.17;.30','.96;.96;.92','.55;.56;.57']+[c+'.bmp' for c in lines]
-        bmp(tex/f'Tafel_{num}.bmp','768x144','#f9f9f5',label(384,94,min(69,1090//len(name)),name))
+        bmp(tex/f'Tafel_{num}.bmp','768x144','#f9f9f5',label(384,83,min(67,1070//len(name)),name)+label(52,133,25,sid.split(':')[2]))
         box(-.104,.104,-.098,.098,.08,3.37,13 if classic else 0)
         box(-.113,-.103,-.101,.095,.15,3.34,14)
         box(.095,1.49,-.091,.108,2.38,3.17,0)
@@ -124,18 +124,32 @@ def generate(root,d,sheltered):
                     for m,k in p['runs']:
                         minute=round(m+p['profiles'][k][j])
                         times[minute//60].append((minute%60,p['line']))
-        art="fill '#bf1535' rectangle 0,0 511,68 fill white font-size 30 text 18,46 'ABFAHRTEN' "
-        art+=f"fill '#14253a' font-size {min(28,740//len(name))} text 16,105 '{name}' "
-        if not times:art+="font-size 32 text 18,210 'Endstation' "
-        for j,h in enumerate(sorted(times)):
-            y=144+j*24
-            if j%2==0:art+=f"fill '#edf1f4' rectangle 0,{y-18} 511,{y+4} "
-            line='  '.join(f'{m:02d}{l}' for m,l in sorted(times[h]))
-            art+=f"fill '#bb1133' font-size 17 text 12,{y} '{h%24:02d}' fill '#162633' font-size {min(16,675//len(line))} text 51,{y} '{line}' "
+        lines=sorted({p['line'] for p in d['patterns'] if sid in p['ids']})
+        width=456/len(lines)
+        art="fill '#bb1133' rectangle 0,0 511,61 "+label(256,43,32,'ABFAHRTEN','white')
+        art+=label(256,97,min(30,718//len(name)),name)
+        art+="fill '#132c44' rectangle 0,112 511,148 "+label(24,138,20,'Std','white')
+        for col,code in enumerate(lines):
+            art+=label(51+(col+.5)*width,138,24,code,'white')
+        if not times:art+=label(256,254,36,'Endstation')
+        rows=[]
+        capacity=int(width//25)
+        for h in sorted(times):
+            groups=[[f'{m:02d}' for m,l in sorted(times[h]) if l==code] for code in lines]
+            for offset in range(0,max(map(len,groups)),capacity):
+                rows.append((h,offset,[' '.join(g[offset:offset+capacity]) for g in groups]))
+        step=min(27,584//max(1,len(rows)))
+        assert step>=12
+        for j,(h,offset,groups) in enumerate(rows):
+            y=148+(j+1)*step-4
+            if h%2==0:art+=f"fill '#e6eef4' rectangle 0,{y-step+5} 511,{y+4} "
+            if offset==0:art+=label(24,y,min(step-3,18),f'{h%24:02d}','#bb1133')
+            for col,mins in enumerate(groups):
+                if mins:art+=label(51+(col+.5)*width,y,min(step-2,14),mins)
+        art+=label(256,754,15,'Wien Süd   /   '+sid+'   /   21.12.2026')
         fname=f'Plan{num}.bmp'
         bmp(tex/fname,'512x768','white',art)
         mesh(f'Plan{num}',[flat(-.209,.209,-.08,1.065,1.675,0)],[fname])
-        lines=sorted({p['line'] for p in d['patterns'] if sid in p['ids']})
         classic=len(lines)==1 and name not in ('Oberlaa','Laaer Berg','Meidling, Schedifkaplatz','Enkplatz/Grillgasse','Altes Landgut')
         classic_count+=classic
         post(num,name,lines,classic)

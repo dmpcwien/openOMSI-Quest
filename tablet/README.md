@@ -1,4 +1,4 @@
-# Wien Süd · Kartenentwurf 0.14.0
+# Wien Süd · Kartenentwurf 0.15.0
 
 Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
@@ -11,6 +11,10 @@ Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eige
 ## Originalansagen
 
 Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellennamen für 71 Haltepunkte. Die Liste Vehicles/Announcements/Wien_Sued/Zuordnung.tsv zeigt die vorgesehenen WAV-Namen. Mit Python 3 kann im entpackten Verzeichnis vor der Installation der Befehl `python Ansagen.py "Pfad zum Aufnahmeordner"` passende eigene WAV-Aufnahmen kopieren. Der Import überspringt mehrdeutige Namen und überschreibt keine vorhandenen Aufnahmen. Das verwendete Fahrzeug muss die Ansagen unterstützen. Abweichende IBIS-Skripte, Endstellen- und Umsteigevarianten erfordern eine Anpassung. Bei Enkplatz/Grillgasse ist im Dateinamen ein Unterstrich vorgesehen.
+
+## Fahrpläne am Steig
+
+Die Minuten stehen in getrennten Spalten je Linie. Die kleine Nummer am Namensschild stammt aus dem dritten Feld der GTFS-Haltepunktkennung. Die vollständige Kennung steht am unteren Rand des Fahrplans. Grundlage ist der Spieltag 21.12.2026. Die Daten enthalten keine Angabe zur Bauform der Haltestellenschilder.
 
 ## Haltestellen und Abfahrtsanzeigen
 
