@@ -62,6 +62,34 @@ def generate(folder):
         rect(x+56,99,5,407,151);rect(x+6,176,103,6,189)
         rect(x-6,86,127,11,205)
     save(18,4)
+    for k,tint in enumerate(([115,45,38],[38,84,78],[65,75,97])):
+        textures[21+k]='Sockel'+str(k)
+        a[:]=[188,181,163]
+        for y in range(0,512,44):rect(0,y,512,3,141)
+        rect(0,469,512,43,89)
+        for x in (18,195,365):
+            w=133 if x==365 else 150
+            rect(x-5,98,w+10,373,109)
+            rect(x,103,w,365,45)
+            for y in range(108,457):
+                rect(x+6,y,w-12,1,np.array([87,109,120])-(y-108)*.14)
+            for b in range(7):
+                rect(x+8+b*16,243-rng.integers(10,65),14,83,[72,86,92])
+            rect(x+6,280,w-12,109,[48,58,60])
+            for b in range(5):
+                ht=int(rng.integers(18,58))
+                rect(x+10+22*b,374-ht,17,ht,[159,147,121])
+            rect(x+5,375,w-10,8,157)
+            rect(x+w//2,108,5,349,38)
+            rect(x+3,166,w-6,7,43)
+            if x!=365:rect(x+3,397,w-6,61,tint)
+            else:rect(x+49,276,4,50,218)
+        rect(6,29,500,83,tint)
+        rect(6,110,500,12,68)
+        rect(6,32,500,4,195)
+        for b in range(4):rect(26+b*8,50,4,42,220)
+        save(21+k,3)
+
     a[:]=[123,148,77]
     for _ in range(12500):
         x,y=rng.integers(0,n,2)
@@ -101,7 +129,7 @@ def buildings(d,face):
                 u,v=ring[i-1];l=math.hypot(u-x,v-y)
                 def wall(z,H,k):face([(x,y,z),(u,v,z),(u,v,H),(x,y,H)],k)
                 base=min(3.2,h*.33) if h>=8 and l>8 else .45
-                wall(0,base,18 if base>2 else 3)
+                wall(0,base,(21+j%3 if j%4==0 else 18) if base>2 else 3)
                 wall(base,h-.1,col if l>2 else 2)
                 wall(h-.1,h,7)
                 if l<6 or h<5 or ring is not exterior:continue
@@ -123,6 +151,8 @@ def buildings(d,face):
                 ledge(0,l,.24,h-.21,.19,3)
                 floors=max(1,round((h-.1-base)/3.15))
                 if base>2:ledge(0,l,.21,base-.12,.15,5)
+                if base>2 and j%4==0:
+                    ledge(0,l*.96,.58,base-.68,.105,8 if j%3==0 else 7)
                 if historic:
                     for m in range(1,min(7,floors)):
                         ledge(0,l,.13,base+m*(h-.1-base)/floors,.12,5)
@@ -156,10 +186,10 @@ def buildings(d,face):
             for t in triangles(poly):face([(x,y,h) for x,y in t],4 if family else 17)
     print(dated,'dated parts',balconies,'balconies',ridges,'roof ridges')
 def uv(pts,mat):
-    if mat in range(10,16) or mat==18:
+    if mat in range(10,16) or mat in (18,21,22,23):
         w=math.dist(pts[0],pts[1]);h=pts[2][2]-pts[0][2]
-        u=max(1,round(w/3.3))*.5 if mat!=18 else max(1,round(w/9))
-        v=max(1,round(h/3.15))*.5 if mat!=18 else 1
+        u=max(1,round(w/3.3))*.5 if mat<18 else max(1,round(w/9))
+        v=max(1,round(h/3.15))*.5 if mat<18 else 1
         return [(0,v),(u,v),(u,0),(0,0)]
     size={0:6,1:4.8,4:5,16:6,19:5}.get(mat,8)
     return [(x/size,y/size) for x,y,z in pts]

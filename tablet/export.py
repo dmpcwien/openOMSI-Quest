@@ -35,6 +35,8 @@ routes,headings,trees=network(d,scenery,obj,uid,write,block,face,cell)
 from crossings import paint
 from network import features
 paint(d,mesh,face,features)
+from gardens import enhance
+enhance(d,trees,face,features)
 geometry(scenery,write,block,trees,obj,uid)
 boards(d,scenery,write,block)
 extra=operations(d,root,maps,write,block)
@@ -44,7 +46,7 @@ from materials import buildings,uv,generate,textures
 generate(scenery/'texture')
 buildings(d,face)
 colors=['0.27;0.29;0.31','0.68;0.67;0.63','0.89;0.82;0.70','0.72;0.72;0.68','0.46;0.31;0.25','0.94;0.94;0.87','0.28;0.39;0.48','0.18;0.23;0.26','0.79;0.04;0.08','0.64;0.41;0.23']
-colors+=['1;1;1']*10
+colors+=['1;1;1']*14
 for (tx,ty),faces in mesh.items():
     coords=[]
     verts=[];indices=[];materials=[]
@@ -58,7 +60,7 @@ for (tx,ty),faces in mesh.items():
                 materials.append(str(mat))
     assert len(verts)<65535,(tx,ty,len(verts))
     def seq(v):return str(len(v))+';\n'+',\n'.join(v)+';\n'
-    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshTextureCoords {\n'+seq(coords)+'}\nMeshMaterialList {\n20;\n'+seq(materials)
+    model='xof 0303txt 0032\nMesh {\n'+seq(verts)+seq(indices)+'MeshTextureCoords {\n'+seq(coords)+'}\nMeshMaterialList {\n24;\n'+seq(materials)
     for i,col in enumerate(colors):
         tex=''
         if i in textures:
@@ -123,5 +125,5 @@ for (tx,ty),content in sorted(cells.items()):
 write(maps/'global.cfg',cfg)
 shutil.copy(Path(__file__).with_name('README.md'),root/'README.md')
 shutil.copy(Path(__file__).with_name('Ansagen.py'),root/'Ansagen.py')
-shutil.make_archive('Wien-Sued-Map-0.7.0','zip',root)
+shutil.make_archive('Wien-Sued-Map-0.8.0','zip',root)
 print(len(cells),'tiles',len(links),'links')
