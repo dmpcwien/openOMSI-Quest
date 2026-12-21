@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "wien-sued-check"
+version = "0.2.0"
+edition = "2024"
+
+[[bin]]
+name = "verify"
+path = "verify.rs"
+
+[dependencies]
+omsi-scenery = {path="../crates/omsi-scenery"}
+omsi-map = {path="../crates/omsi-map"}
+omsi-o3d = {path="../crates/omsi-o3d"}
+omsi-timetable = {path="../crates/omsi-timetable"}
+omsi-vehicle = {path="../crates/omsi-vehicle"}

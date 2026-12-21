@@ -1,15 +1,27 @@
-# Wien Süd · 0.1.0
+# Wien Süd · Kartenentwurf 0.2.0
 
-Experimenteller Tablet-Zweig für 68A, 68B und 15A. Die APK ist eine eigenständige Offline-Streckenprobe mit automatischer Lenkung. Die native Karte ist ein separater Entwurf für openOMSI. Keine OMSI-Spieldateien enthalten.
+Diese Erweiterung benötigt eine funktionsfähige openOMSI-Installation mit eigenen OMSI-2-Grunddaten. Die eigenständige Android-Vorschau 0.1.0 kann diese Karte nicht laden. Die Kompatibilität mit dem Originalprogramm OMSI 2 ist ungeprüft.
 
-## Kartentest
-Die Ordner maps, Splines und Sceneryobjects in eine separate Testkopie des OMSI-2-Verzeichnisses übernehmen. Im openOMSI-Launcher Wien Süd wählen. Die Karte setzt vorhandene Standardressourcen und einen eigenen Bus voraus. Kein Test in der laufenden Engine. Flaches Gelände, vereinfachte Straßenbreiten, Gebäudekörper und Haltestellen. Keine vollständigen Kreuzungen, KI-Pfade, HOF-Dateien, Ampeln, Ansagen oder Umlaufverkettungen. Jede Fahrt ist als eigener Kurs verfügbar. Der ausgewählte Betriebstag wiederholt sich im Kartenentwurf täglich.
+## Einrichten
 
-## Daten
-Stadt Wien – Wiener Linien, GTFS, https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip
-Stadt Wien – Stadtvermessung, Flächen-Mehrzweckkarte Gebäude FMZKGEBOGD, https://data.wien.gv.at/daten/geo
-Beide bearbeitet unter CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Auswahl, Umprojektion, Vereinfachung und geschätzte Höhen. Fahrplantag 21.12.2026. Abfahrtszeiten nach Mitternacht können als 24:xx erscheinen.
+1. In einer separaten Testinstallation die Ordner maps, Sceneryobjects, HOFs und Vehicles aus dem ZIP ins OMSI-Inhaltsverzeichnis übernehmen. Bei einer früheren Ausgabe die beiden alten Wien_Sued-Ordner in maps und Sceneryobjects vorher separat sichern und aus dem Suchpfad nehmen.
+2. In openOMSI die Karte Wien Süd und einen eigenen Bus mit der Hofdatei Wien_Sued wählen. Im Fahrplan stehen 15A, 68A und 68B. Die Datei Linien.tsv nennt Start, Ziel und IBIS-Codes. Als erste Testfahrt eignet sich der 68A ab Reumannplatz um 05:11 Uhr.
+3. Für Verkehr und Fahrgäste werden installierte Figuren und Fahrzeuge benötigt. Die Datei maps/Wien_Sued/ailists.cfg verweist auf Golf II, T3 und MAN D92 als Ersatzfahrzeuge. Diese Modelle sind nicht enthalten. Bei anderen Fahrzeugen die Pfade in der Testkopie anpassen.
 
-## Neubau aus dem Zweig
-In einem frischen Arbeitsordner mit Python 3.11+, Shapely 2.1+ und GEOS 3.10+ erst feed.py mit GTFS-ZIP-Pfad und Datum YYYYMMDD ausführen, dann city.py und export.py. Fehlende Quelldateien werden geladen. Bei neueren Feeds ein enthaltenes Datum wählen. Für die Android-Assets city.js, index.html, drive.js und three.min.js samt LICENSE aus three@0.160.0 verwenden. Den Android-Wrapper mit Android SDK 35 kompilieren. Die App fordert keine Netzwerkberechtigung an.
+## Originalansagen
+
+Es sind keine Tonaufnahmen enthalten. Die HOF-Datei enthält 38 Haltestellennamen für 71 Haltepunkte. Die Liste Vehicles/Announcements/Wien_Sued/Zuordnung.tsv zeigt die vorgesehenen WAV-Namen. Mit Python 3 kann im entpackten Verzeichnis vor der Installation der Befehl `python Ansagen.py "Pfad zum Aufnahmeordner"` passende eigene WAV-Aufnahmen kopieren. Der Import überspringt mehrdeutige Namen und überschreibt keine vorhandenen Aufnahmen. Das verwendete Fahrzeug muss die Ansagen unterstützen. Abweichende IBIS-Skripte, Endstellen- und Umsteigevarianten erfordern eine Anpassung. Bei Enkplatz/Grillgasse ist im Dateinamen ein Unterstrich vorgesehen.
+
+## Umfang und Grenzen
+
+Der Betriebstag vom 21.12.2026 wiederholt sich täglich. Jede Fahrt ist als einzelner Kurs angelegt. Linienführungen, Baumstandorte, Gebäudeumrisse und Kreuzungsstandorte stammen aus Geodaten. Die 72-Sekunden-Programme, Verkehrsdichten, Einsteigerzahlen, Höhen, Fahrstreifen, Haltestellenpositionen am Fahrbahnrand und Fassaden sind modelliert. Flaches Gelände, vereinfachte Kreuzungen, keine vollständigen Abbiegeverbote oder Einbahnregelungen. Die Straßen abseits der Linien enden nach einem schmalen Umgebungsausschnitt. Im Fahrbetrieb sind insbesondere Querstraßen, Anschluss der Gehwege, Haltestellenabstände, mögliche Kollisionen und Busanzeigen zu prüfen.
+
+Die OpenOMSI-Parser haben Fahrpläne, HOF, Gelände, Objekte und Modelle gelesen. Geprüft wurden Verweise auf die Fahrwege, Warteplätze sowie zwei Zyklen der Ampelsteuerung. Eine Fahrt in der vollständigen Engine und ein Test auf einem Android-Gerät stehen aus.
+
+## Daten und Bearbeitung
+
+Stadt Wien – Wiener Linien, [GTFS-Fahrplan](https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip). Stadt Wien – [Geodaten](https://data.wien.gv.at/daten/geo) aus FMZKGEBOGD, STRASSENGRAPHOGD, AMPELOGD, AKUSTISCHEAMPELOGD und BAUMKATOGD. Auswahl, lokale Umprojektion, Vereinfachung und Umwandlung in 3D-Modelle und Fahrwege. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Neubau aus dem Zweig tablet-wien
+
+Python ab 3.11, Shapely ab 2.1 mit GEOS ab 3.10, ImageMagick mit convert und DejaVu Sans Bold. In einem leeren Arbeitsordner nacheinander feed.py mit GTFS-ZIP-Pfad und Datum YYYYMMDD, city.py, export.py und test_map.py aus dem Verzeichnis tablet ausführen. Die Skripte laden fehlende Daten nach. Für einen aktuellen Feed ein enthaltenes Datum wählen. Für die native Prüfung im Repository `cargo run --manifest-path tablet/Cargo.toml -- /Pfad/zu/Wien-Sued` verwenden. Die Android-Vorschau ist ein älterer, separater Versuch und wird für den Kartenbau nicht gebraucht.
